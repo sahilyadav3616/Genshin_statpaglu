@@ -624,3 +624,7 @@ body.tab-hidden *,body.tab-hidden *::before,body.tab-hidden *::after{animation-p
 .roster-tools{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.roster-tools select{min-width:0;flex:1;max-width:100%;padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-solid);color:var(--ink);font:12px Outfit;color-scheme:dark}body.light-mode .roster-tools select{color-scheme:light;background:#fff;color:#172033}
 /* Skip offscreen inner card rendering only in lower quality modes; preserve Ultra optical compositing. */
 @supports(content-visibility:auto){body[data-graphics=performance] .build-card{content-visibility:auto;contain-intrinsic-size:auto 480px}}
+
+/* Remove decorative circular overlays from character art. */
+.build-card .card-glow,.build-card .orbit,.build-card .portrait::before,.build-card .portrait::after{display:none!important}
+.build-card .initial{text-shadow:none!important;box-shadow:none!important}
