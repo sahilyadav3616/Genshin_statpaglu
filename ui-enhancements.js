@@ -74,6 +74,44 @@
     });
   }
 
+
+  
+  // Presentation-only: dock Teyvat Radio after its original hero position scrolls away.
+  function dockTeyvatRadio() {
+    const player = document.querySelector('.ost-player');
+    if (!player || player.dataset.dockReady) return;
+    player.dataset.dockReady = 'true';
+    const placeholder = document.createElement('div');
+    placeholder.className = 'ost-player-placeholder';
+    placeholder.hidden = true;
+    player.after(placeholder);
+    let docked = false;
+    const sync = () => {
+      const threshold = player.dataset.originalTop
+        ? Number(player.dataset.originalTop)
+        : player.getBoundingClientRect().top + window.scrollY + player.offsetHeight + 24;
+      player.dataset.originalTop = String(threshold);
+      const shouldDock = window.scrollY > threshold;
+      if (shouldDock === docked) return;
+      docked = shouldDock;
+      if (docked) {
+        placeholder.style.height = player.offsetHeight + 'px';
+        placeholder.hidden = false;
+        player.classList.add('is-docked');
+      } else {
+        player.classList.remove('is-docked');
+        placeholder.hidden = true;
+        placeholder.style.height = '0px';
+      }
+    };
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', () => {
+      if (docked) placeholder.style.height = player.offsetHeight + 'px';
+      sync();
+    }, { passive: true });
+    sync();
+  }
+
   function observeRoster() {
     const roster = document.querySelector('#roster');
     if (!roster || !('MutationObserver' in window)) return;
@@ -83,10 +121,11 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { observeRoster(); addLoadingFeedback(); trackGlassPointer(); });
+    document.addEventListener('DOMContentLoaded', () => { observeRoster(); addLoadingFeedback(); trackGlassPointer(); dockTeyvatRadio(); });
   } else {
     observeRoster();
     addLoadingFeedback();
     trackGlassPointer();
+    dockTeyvatRadio();
   }
 })();
