@@ -1,5 +1,5 @@
-const CACHE='statpaglu-shell-v4';
-const SHELL=['/','/styles.css?v=night4','/app.js?v=night4','/ui-enhancements.js?v=night4','/quote.js','/ayaka-snowflake.svg','/manifest.webmanifest'];
+const CACHE='statpaglu-shell-v5';
+const SHELL=['/','/styles.css?v=glass5','/app.js?v=glass5','/ui-enhancements.js?v=glass5','/quote.js','/ayaka-snowflake.svg','/manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('statpaglu-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
