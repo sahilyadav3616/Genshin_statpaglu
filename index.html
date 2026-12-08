@@ -23,6 +23,25 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
+
+    <style>
+      .experience-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+      .experience-tools label{display:flex;align-items:center;gap:8px;color:var(--muted);font:9px 'DM Mono';letter-spacing:.6px}
+      .experience-tools select,.experience-tools button{min-height:38px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-solid);color:var(--ink);font:11px Outfit}
+      .experience-tools button{cursor:pointer}
+      .experience-tools button:hover,.experience-tools select:focus{border-color:var(--accent-2)}
+      .build-cv{display:inline-flex;align-items:center;gap:5px;margin:0 0 10px;padding:5px 8px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:8px;color:var(--accent);font:9px 'DM Mono';letter-spacing:.5px}
+      .recent-note{color:var(--subtle);font:9px 'DM Mono'}
+      .uid-error{flex-basis:100%;min-height:16px;color:var(--danger);font:10px 'DM Mono'}
+      .loading-skeleton{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+      .loading-skeleton span{height:190px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(100deg,rgba(255,255,255,.025) 25%,rgba(255,255,255,.09) 42%,rgba(255,255,255,.025) 60%);background-size:220% 100%;animation:statpaglu-shimmer 1.35s linear infinite}
+      @keyframes statpaglu-shimmer{to{background-position-x:-220%}}
+      .ost-player.is-docked{position:fixed;z-index:20;left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));margin:0;background:rgba(12,17,28,.94);backdrop-filter:blur(22px);box-shadow:0 16px 50px rgba(0,0,0,.4)}
+      body.light-mode .ost-player.is-docked{background:rgba(248,250,255,.95)}
+      @media(max-width:620px){.experience-tools{align-items:stretch}.experience-tools label{flex:1 1 100%;justify-content:space-between}.experience-tools select{flex:1}.ost-player.is-docked{bottom:8px}.loading-skeleton{grid-template-columns:repeat(2,minmax(0,1fr))}.loading-skeleton span{height:145px}}
+      @media(prefers-reduced-motion:reduce){.loading-skeleton span{animation:none}}
+    </style>
+
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><filter id="statpaglu-glass-distortion" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="1" seed="8" result="glassNoise"/><feDisplacementMap in="SourceGraphic" in2="glassNoise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -66,6 +85,17 @@
       <section class="collection">
         <div class="section-heading"><div><span class="eyebrow">PUBLIC SHOWCASE</span><h2>Character roster <small id="count">— builds</small></h2></div><button id="reload" class="ghost-button">↻ REFRESH</button></div>
         <input id="filterInput" class="filter-input" type="text" placeholder="Filter showcased characters by name…" aria-label="Filter characters" />
+        <div class="experience-tools" aria-label="Roster tools">
+          <label for="rosterSort">SORT BUILDS
+            <select id="rosterSort"><option value="showcase">Showcase order</option><option value="name">Name A–Z</option><option value="level">Character level</option><option value="cv">Artifact CV</option></select>
+          </label>
+          <label for="recentUids">RECENT PROFILES
+            <select id="recentUids"><option value="">No recent UIDs</option></select>
+          </label>
+          <button id="copyProfileLink" type="button">↗ COPY PROFILE LINK</button>
+          <span class="recent-note">Recent UIDs stay on this device.</span>
+          <span class="uid-error" id="uidError" role="status" aria-live="polite"></span>
+        </div>
         <p class="hint" style="margin:8px 0 22px!important">Only characters returned by your public showcase are shown. Hidden or non-showcased characters stay off the roster.</p>
         <section class="compare-panel" id="comparePanel" aria-labelledby="compareTitle">
           <div class="compare-heading"><div><span class="eyebrow">BUILD LAB</span><h3 id="compareTitle">Compare two builds</h3><p>Pick any two showcased characters to compare their displayed combat stats.</p></div><span class="compare-badge">LIVE COMPARISON</span></div>
@@ -126,5 +156,100 @@
     <script src="./quote.js" defer></script>
     <script src="./ui-enhancements.js" defer></script>
     <script src="./app.js" defer></script>
+
+    <script>
+      // StatPaglu experience layer: roster tools, safe UID input, recent profiles and a docked radio.
+      document.addEventListener('DOMContentLoaded', () => {
+        const form = document.querySelector('#uidForm');
+        const input = document.querySelector('#uidInput');
+        const error = document.querySelector('#uidError');
+        const recent = document.querySelector('#recentUids');
+        const sort = document.querySelector('#rosterSort');
+        const copyLink = document.querySelector('#copyProfileLink');
+        const storageKey = 'statpaglu-recent-uids';
+        const regionNames = {'1':'CN','2':'CN','3':'CN','5':'CN','6':'NA','7':'EU','8':'ASIA','9':'TW / HK / MO'};
+        const readRecent = () => { try { const value=JSON.parse(localStorage.getItem(storageKey)||'[]'); return Array.isArray(value)?value.filter(x=>/^\\d{9,10}$/.test(String(x))).slice(0,6):[]; } catch { return []; } };
+        const writeRecent = uid => { const list=[uid,...readRecent().filter(x=>x!==uid)].slice(0,6); localStorage.setItem(storageKey,JSON.stringify(list)); renderRecent(); };
+        const renderRecent = () => {
+          if(!recent)return;
+          const list=readRecent(); recent.innerHTML='<option value="">Recent profiles…</option>'+list.map(uid=>'<option value="'+uid+'">'+uid+' · '+(regionNames[uid[0]]||'Unknown')+'</option>').join('');
+        };
+        renderRecent();
+        const sharedUid=new URLSearchParams(location.search).get('uid');
+        if(sharedUid && /^\\d{9,10}$/.test(sharedUid)) input.value=sharedUid; // Prefill only; never auto-fetch on page load.
+        form?.addEventListener('submit',event=>{
+          const uid=input.value.trim();
+          if(!/^\\d{9,10}$/.test(uid)){
+            event.preventDefault(); event.stopImmediatePropagation();
+            error.textContent='Enter a valid 9- or 10-digit Genshin UID.';
+            input.setCustomValidity('Enter a valid 9- or 10-digit Genshin UID.'); input.reportValidity();
+            return;
+          }
+          input.setCustomValidity(''); error.textContent='';
+          writeRecent(uid);
+          const url=new URL(location.href); url.searchParams.set('uid',uid); history.replaceState({},'',url);
+        },true);
+        input?.addEventListener('input',()=>{input.setCustomValidity(''); if(error)error.textContent='';});
+        recent?.addEventListener('change',()=>{if(recent.value){input.value=recent.value; input.focus(); error.textContent='UID filled in. Press Load Profile to fetch it.';}});
+        copyLink?.addEventListener('click',async()=>{
+          const uid=input.value.trim();
+          if(!/^\\d{9,10}$/.test(uid)){error.textContent='Load or enter a valid UID first.';return;}
+          const url=new URL(location.href);url.searchParams.set('uid',uid);
+          try{await navigator.clipboard.writeText(url.toString());copyLink.textContent='COPIED ✓';}
+          catch{error.textContent='Clipboard access was blocked. Copy the page URL from your browser.';}
+          setTimeout(()=>copyLink.textContent='↗ COPY PROFILE LINK',1800);
+        });
+        const cvOf=character=>(character.artifacts||[]).reduce((sum,artifact)=>{
+          let rate=0,damage=0;
+          (artifact.substats||[]).forEach(stat=>{
+            const label=String(stat.label||'').toLowerCase();
+            const value=Number(stat.rawValue ?? String(stat.value||'').replace('%',''))||0;
+            if(label.includes('crit rate'))rate+=value;
+            if(label.includes('crit dmg')||label.includes('crit damage'))damage+=value;
+          });
+          return sum+rate*2+damage;
+        },0);
+        const originalRenderRoster=window.renderRoster;
+        if(typeof originalRenderRoster==='function'){
+          window.renderRoster=function(filterText=''){
+            const mode=sort?.value||'showcase';
+            const order={showcase:()=>0,name:(a,b)=>String(a.name).localeCompare(String(b.name)),level:(a,b)=>Number(b.level||0)-Number(a.level||0),cv:(a,b)=>cvOf(b)-cvOf(a)}[mode];
+            if(mode!=='showcase' && Array.isArray(currentCharacters)) currentCharacters.sort(order);
+            originalRenderRoster.call(this,filterText);
+            document.querySelectorAll('#roster .build-card').forEach(card=>{
+              const character=currentCharacters[Number(card.dataset.index)];
+              if(!character)return;
+              const score=cvOf(character);
+              const label=document.createElement('div');label.className='build-cv';label.textContent='ARTIFACT CV · '+score.toFixed(1);
+              const target=card.querySelector('.key-stats'); if(target)target.insertAdjacentElement('beforebegin',label);
+            });
+          };
+        }
+        sort?.addEventListener('change',()=>{
+          if(typeof populateCompareOptions==='function')populateCompareOptions();
+          if(typeof renderRoster==='function')renderRoster(document.querySelector('#filterInput')?.value||'');
+        });
+        const roster=document.querySelector('#roster');
+        if(roster && 'MutationObserver' in window){
+          const observer=new MutationObserver(()=>{
+            const loading=roster.querySelector('.loading');
+            if(loading && !roster.querySelector('.loading-skeleton')){
+              const skeleton=document.createElement('div');skeleton.className='loading-skeleton';skeleton.setAttribute('aria-hidden','true');
+              skeleton.innerHTML='<span></span><span></span><span></span>';
+              loading.appendChild(skeleton);
+            }
+          });
+          observer.observe(roster,{childList:true,subtree:true});
+        }
+        const player=document.querySelector('.ost-player');
+        if(player){
+          const sentinel=document.createElement('div');sentinel.setAttribute('aria-hidden','true');sentinel.style.cssText='height:1px;margin-top:-1px;pointer-events:none';
+          player.insertAdjacentElement('afterend',sentinel);
+          const observer=new IntersectionObserver(entries=>player.classList.toggle('is-docked',!entries[0].isIntersecting),{threshold:0});
+          observer.observe(sentinel);
+        }
+      });
+    </script>
+
   </body>
 </html>
