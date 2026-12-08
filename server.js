@@ -18,6 +18,8 @@ const files = new Map([
   ['/ayaka-snowflake.png', 'ayaka-snowflake.png'],
   ['/ayaka-snowflake.svg', 'ayaka-snowflake.svg'],
   ['/robots.txt', 'robots.txt'],
+  ['/sw.js', 'sw.js'],
+  ['/manifest.webmanifest', 'manifest.webmanifest'],
   ['/sitemap.xml', 'sitemap.xml'],
   ['/google925b67fbca680cb7.html', 'google925b67fbca680cb7.html']
 ]);
@@ -28,6 +30,7 @@ const types = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8'
 };
 
@@ -792,6 +795,7 @@ if (require.main === module) {
     const ext = path.extname(file);
     fs.readFile(path.join(root, file), (err, data) => {
       if (err) return send(res, 500, 'Could not read app file', 'text/plain');
+      if (file === 'sw.js') return send(res, 200, data, types[ext]);
       sendStatic(res, 200, data, types[ext] || 'application/octet-stream');
     });
   }).listen(Number(process.env.PORT || 4173), () => console.log(`Genshin StatPaglu v9.2.0 is running on port ${process.env.PORT || 4173}`));
