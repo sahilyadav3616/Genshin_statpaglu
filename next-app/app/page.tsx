@@ -76,11 +76,11 @@ export default function Home() {
   const lookupRef = useRef<AbortController | null>(null);
   async function loadProfile(value: string) {
     const clean = value.replace(/\D/g,'');
-    if (clean.length < 8) return;
+    if (!/^\d{8,10}$/.test(clean)) { setStatus('INVALID UID'); setLive(false); return; }
     lookupRef.current?.abort();
     const lookup = new AbortController();
     lookupRef.current = lookup;
-    setUid(clean); setStatus('CONTACTING ENKA'); setLive(true); setProfile(null);
+    setSelected(null); setFilter(''); setUid(clean); setStatus('CONTACTING ENKA'); setLive(true); setProfile(null);
     try {
       const res = await fetch(`/api/profile/${clean}`, { cache: 'no-store', signal: lookup.signal });
       const data = await res.json();
@@ -130,7 +130,7 @@ export default function Home() {
             <h1>Your builds.<br/><em>Your stats.</em></h1>
             <p>Genshin StatPaglu turns your public showcase into a clean, readable character dashboard — equipment, artifacts, talents and combat stats in one place.</p>
             <form className="uid-form" onSubmit={submit}>
-              <input placeholder="Enter UID" value={uid} onChange={e=>setUid(e.target.value.replace(/\D/g,''))} inputMode="numeric" maxLength={10} aria-label="Genshin UID" />
+              <input placeholder="Enter UID" value={uid} onChange={e=>setUid(e.target.value.replace(/\D/g,''))} inputMode="numeric" maxLength={10} required pattern="[0-9]{8,10}" aria-label="Genshin UID" />
               <button type="submit">LOAD UID <span>→</span></button>
             </form>
             <p className="hint">Public showcase data is retrieved from Enka.Network.</p>
