@@ -482,3 +482,10 @@ body.light-mode .ost-player.is-docked{background:rgba(248,250,255,.96)}
 @media(prefers-reduced-motion:reduce){
   .ost-player.is-docked{transition:none!important;animation:none!important}
 }
+
+/* Loading placeholders are purely presentational; profile loading is unchanged. */
+.loading-skeleton{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+.loading-skeleton span{height:190px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(100deg,rgba(255,255,255,.025) 25%,rgba(255,255,255,.09) 42%,rgba(255,255,255,.025) 60%);background-size:220% 100%;animation:statpaglu-shimmer 1.35s linear infinite}
+@keyframes statpaglu-shimmer{to{background-position-x:-220%}}
+@media(max-width:620px){.loading-skeleton{grid-template-columns:repeat(2,minmax(0,1fr))}.loading-skeleton span{height:145px}}
+@media(prefers-reduced-motion:reduce){.loading-skeleton span{animation:none}}
