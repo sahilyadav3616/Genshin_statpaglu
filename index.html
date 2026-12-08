@@ -47,7 +47,7 @@
           <input id="uidInput" required pattern="[0-9]{8,10}" inputmode="numeric" aria-label="Genshin UID" placeholder="Enter UID" maxlength="10" />
           <button type="submit">LOAD PROFILE <span>→</span></button>
         </form>
-        <p class="hint">Enter any public UID. Your builds are waiting ✦</p><div class="fun-note"><span class="fun-chip">UID IN → BUILD OUT</span><b>Public showcase data only</b></div>
+        <div class="recent-history"><span>RECENT PROFILES</span> <button id="clearHistory" class="ghost-button" type="button">Clear</button><div id="recentProfiles"></div></div><p class="hint">Enter any public UID. Your builds are waiting ✦</p><div class="fun-note"><span class="fun-chip">UID IN → BUILD OUT</span><b>Public showcase data only</b></div>
       <section class="ost-player" aria-label="Genshin Impact OST player">
         <div class="ost-copy"><span class="eyebrow">TEYVAT RADIO</span><strong id="ostTitle">GENSHIN OST</strong><small id="ostStatus">PRESS PLAY TO START</small></div>
         <div class="ost-controls"><button id="ostPrev" type="button" aria-label="Previous track">‹</button><button id="ostPlay" type="button" aria-label="Play or pause">▶</button><button id="ostNext" type="button" aria-label="Next track">›</button></div>
@@ -115,12 +115,12 @@
         <button class="detail-close" aria-label="Close">✕</button>
         <p class="eyebrow">FULL STAT BREAKDOWN</p>
         <h2 class="detail-title">—</h2><p class="detail-sub">—</p>
-        <div class="detail-actions"><button id="downloadBuildCard" class="build-download-button" type="button">↓ DOWNLOAD PNG</button><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><span class="detail-action-note">Save directly or share from your device.</span></div>
+        <div class="detail-actions"><button id="downloadBuildCard" class="build-download-button" type="button">↓ DOWNLOAD PNG</button><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><button id="shareBuildLink" class="ghost-button" type="button">COPY BUILD LINK</button><span class="detail-action-note">Save directly or share from your device.</span></div>
         <div class="detail-section"><p class="detail-heading">WEAPON</p><div class="detail-weapon"></div></div>
         <div class="detail-section"><p class="detail-heading">STATS</p><div class="detail-grid detail-stats"></div></div>
         <div class="detail-section"><p class="detail-heading">TALENTS</p><div class="detail-grid detail-talents"></div></div>
         <div class="detail-section"><p class="detail-heading">ARTIFACT SETS</p><p class="artifact-summary">—</p></div>
-        <div class="detail-section"><p class="detail-heading">ARTIFACT BREAKDOWN</p><div class="detail-artifacts"></div></div>
+        <div class="detail-section"><p class="detail-heading">ARTIFACT BREAKDOWN</p><p id="artifactQuality" aria-live="polite"></p><div class="detail-artifacts"></div></div>
       </div>
     </div>
     <script src="./profile-cache.js"></script>
