@@ -470,3 +470,5 @@ body[data-graphics=performance] *,body[data-graphics=performance] *::before,body
 body[data-graphics=performance] .frost-snowflake,body[data-graphics=performance] .aurora{display:none!important}
 body.dialog-open{overflow:hidden}
 .ost-video[hidden]{display:none!important}.ost-video:not([hidden]){position:static!important;width:100%!important;height:auto!important;opacity:1!important;pointer-events:auto!important;overflow:visible!important;flex-basis:100%}.ost-video iframe{width:min(100%,320px)!important;height:200px!important}.ost-player{flex-wrap:wrap}
+
+.recent-history{margin:12px auto;max-width:560px;font-size:12px}.recent-history #recentProfiles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.recent-history button{padding:6px 10px}#artifactQuality{font-size:13px;color:var(--ink);line-height:1.5}
