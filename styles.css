@@ -470,3 +470,10 @@ body.is-scrolling .build-card,body.is-scrolling .profile-panel,body.is-scrolling
 @media(max-width:620px){
   .build-card,.profile-panel,.support-panel,.compare-panel,.key-stats,.detail-stat,.artifact-detail-card,.modal-content,.ost-player{-webkit-backdrop-filter:blur(12px) saturate(145%);backdrop-filter:blur(12px) saturate(145%)}
 }
+
+/* Keep the radio in its normal document-flow position; never float over the roster. */
+.ost-player,.ost-player.is-docked{
+  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;
+  transform:none!important;width:auto!important;max-width:none!important;margin:27px 0 0!important;
+  opacity:1!important;pointer-events:auto!important;
+}
