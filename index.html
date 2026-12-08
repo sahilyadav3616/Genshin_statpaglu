@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=glass5" />
+    <link rel="stylesheet" href="./styles.css?v=perf6" />
   <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#101522"></head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><filter id="statpaglu-glass-distortion" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="1" seed="8" result="glassNoise"/><feDisplacementMap in="SourceGraphic" in2="glassNoise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -33,7 +33,7 @@
         <div class="nav-actions">
           <div class="nav-status" id="dataStatus"><b></b> ENTER UID</div>
           <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark mode">☼ LIGHT</button>
-          <select id="graphicsPreset" class="theme-toggle" aria-label="Graphics quality"><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
+          <select id="graphicsPreset" class="theme-toggle" aria-label="Graphics quality"><option value="auto">Auto</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
           <button id="ambienceToggle" class="theme-toggle ambience-toggle" type="button" aria-pressed="true" aria-label="Toggle animated background effects">✦ FX ON</button>
         </div>
         <a class="source-link" id="sourceLink" href="#" target="_blank" rel="noreferrer">VIEW ON ENKA ↗</a>
@@ -66,7 +66,7 @@
       </section>
       <section class="collection">
         <div class="section-heading"><div><span class="eyebrow">PUBLIC SHOWCASE</span><h2>Character roster <small id="count">— builds</small></h2></div><button id="reload" class="ghost-button">↻ REFRESH</button></div>
-        <input id="filterInput" class="filter-input" type="text" placeholder="Filter showcased characters by name…" aria-label="Filter characters" />
+        <input id="filterInput" class="filter-input" type="text" placeholder="Filter showcased characters by name…" aria-label="Filter characters" /><div class="roster-tools"><select id="elementFilter" aria-label="Filter by element"><option value="all">All elements</option><option value="anemo">Anemo</option><option value="geo">Geo</option><option value="electro">Electro</option><option value="dendro">Dendro</option><option value="hydro">Hydro</option><option value="pyro">Pyro</option><option value="cryo">Cryo</option></select><select id="rosterSort" aria-label="Sort characters"><option value="default">Showcase order</option><option value="name">Name</option><option value="level">Level</option><option value="cv">Artifact CV</option><option value="atk">ATK</option></select></div>
         <p class="hint" style="margin:8px 0 22px!important">Only characters returned by your public showcase are shown. Hidden or non-showcased characters stay off the roster.</p>
         <section class="compare-panel" id="comparePanel" aria-labelledby="compareTitle">
           <div class="compare-heading"><div><span class="eyebrow">BUILD LAB</span><h3 id="compareTitle">Compare two builds</h3><p>Pick any two showcased characters to compare their displayed combat stats.</p></div><span class="compare-badge">LIVE COMPARISON</span></div>
@@ -125,7 +125,7 @@
     </div>
     
     <script src="./quote.js" defer></script>
-    <script src="./ui-enhancements.js?v=glass5" defer></script>
-    <script src="./app.js?v=glass5" defer></script>
+    <script src="./ui-enhancements.js?v=perf6" defer></script>
+    <script src="./app.js?v=perf6" defer></script>
   </body>
 </html>
