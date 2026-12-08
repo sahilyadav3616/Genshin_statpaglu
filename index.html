@@ -196,7 +196,7 @@
               503:'The profile service is temporarily unavailable. Please retry shortly.',
               504:'The profile service took too long to respond. Please retry shortly.'
             };
-            if(messages[response.status])payload.error=messages[response.status];
+            if(!payload.error && messages[response.status])payload.error=messages[response.status];
             const headers=new Headers(response.headers);headers.delete('content-length');headers.set('content-type','application/json; charset=utf-8');
             return new Response(JSON.stringify(payload),{status:response.status,statusText:response.statusText,headers});
           }catch(cause){
