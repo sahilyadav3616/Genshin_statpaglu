@@ -695,6 +695,12 @@ function characterElementFromAsset(character) {
   return character?.elementType ?? character?.element ?? character?.vision ?? null;
 }
 
+
+function recentCharacterFallback(id){
+  const known={10000140:['Vodyanitsa','Vodyanitsa'],10000136:['Mitya','Mitya'],10000137:['Valeriy','Valeriy'],10000148:['Alyosha','Alyosha'],10000150:['Odette','Odette']};
+  const entry=known[id];if(!entry)return {};
+  const [name,icon]=entry;return {id,name,icons:{avatar:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png',gacha:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png'}};
+}
 function resolveCharacterMeta(raw) {
   const id = Number(raw?.avatarId || 0);
   if (!id) return {};
@@ -715,7 +721,7 @@ function resolveCharacterMeta(raw) {
       }
     };
   } catch (_) {
-    return {};
+    return recentCharacterFallback(id);
   }
 }
 
