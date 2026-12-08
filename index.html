@@ -213,7 +213,8 @@
         if(typeof originalRenderRoster==='function'){
           window.renderRoster=function(filterText=''){
             const mode=sort?.value||'showcase';
-            const order={showcase:()=>0,name:(a,b)=>String(a.name).localeCompare(String(b.name)),level:(a,b)=>Number(b.level||0)-Number(a.level||0),cv:(a,b)=>cvOf(b)-cvOf(a)}[mode];
+            if(Array.isArray(currentCharacters))currentCharacters.forEach((character,index)=>{if(character.__statpagluOrder==null)character.__statpagluOrder=index;});
+            const order={showcase:(a,b)=>a.__statpagluOrder-b.__statpagluOrder,name:(a,b)=>String(a.name).localeCompare(String(b.name)),level:(a,b)=>Number(b.level||0)-Number(a.level||0),cv:(a,b)=>cvOf(b)-cvOf(a)}[mode];
             if(mode!=='showcase' && Array.isArray(currentCharacters)) currentCharacters.sort(order);
             originalRenderRoster.call(this,filterText);
             document.querySelectorAll('#roster .build-card').forEach(card=>{
@@ -226,8 +227,8 @@
           };
         }
         sort?.addEventListener('change',()=>{
-          if(typeof populateCompareOptions==='function')populateCompareOptions();
           if(typeof renderRoster==='function')renderRoster(document.querySelector('#filterInput')?.value||'');
+          if(typeof populateCompareOptions==='function')populateCompareOptions();
         });
         const roster=document.querySelector('#roster');
         if(roster && 'MutationObserver' in window){
