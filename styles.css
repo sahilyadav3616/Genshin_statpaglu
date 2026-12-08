@@ -618,3 +618,9 @@ body:not(.light-mode)[data-graphics=balanced] #detailModal .modal-content{backdr
 body:not(.light-mode)[data-graphics=performance] #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body:not(.light-mode)[data-graphics=performance] #detailModal .detail-stat,body:not(.light-mode)[data-graphics=performance] #detailModal .breakdown-box,body:not(.light-mode)[data-graphics=performance] #detailModal .artifact-detail-card{background:#182131!important;box-shadow:none!important}
 @media(prefers-reduced-transparency:reduce){body:not(.light-mode) #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* Performance improvements without changing approved glass surfaces. */
+body.tab-hidden *,body.tab-hidden *::before,body.tab-hidden *::after{animation-play-state:paused!important}
+.roster-tools{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.roster-tools select{min-width:0;flex:1;max-width:100%;padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-solid);color:var(--ink);font:12px Outfit;color-scheme:dark}body.light-mode .roster-tools select{color-scheme:light;background:#fff;color:#172033}
+/* Skip offscreen inner card rendering only in lower quality modes; preserve Ultra optical compositing. */
+@supports(content-visibility:auto){body[data-graphics=performance] .build-card{content-visibility:auto;contain-intrinsic-size:auto 480px}}
