@@ -175,6 +175,39 @@
           const list=readRecent(); recent.innerHTML='<option value="">Recent profiles…</option>'+list.map(uid=>'<option value="'+uid+'">'+uid+' · '+(regionNames[uid[0]]||'Unknown')+'</option>').join('');
         };
         renderRecent();
+        // Bound profile requests and translate upstream failures into actionable messages.
+        const nativeFetch=window.fetch.bind(window);
+        window.fetch=async(resource,options={})=>{
+          const requestUrl=typeof resource==='string'?resource:resource?.url||'';
+          if(!new URL(requestUrl,location.href).pathname.startsWith('/api/profile/'))return nativeFetch(resource,options);
+          const controller=new AbortController();
+          const timeout=window.setTimeout(()=>controller.abort(),18000);
+          const submitButton=form?.querySelector('button[type="submit"]');
+          if(submitButton){submitButton.disabled=true;submitButton.setAttribute('aria-busy','true');}
+          try{
+            const response=await nativeFetch(resource,{...options,signal:controller.signal});
+            if(response.ok)return response;
+            let payload={};try{payload=await response.clone().json();}catch{}
+            const messages={
+              400:'That UID could not be processed. Check the digits and try again.',
+              404:'UID not found, or the account has no public character showcase.',
+              429:'Enka is rate-limiting requests. Wait a little before trying again.',
+              502:'Enka is temporarily unavailable. Your profile has not been changed; try again shortly.',
+              503:'The profile service is temporarily unavailable. Please retry shortly.',
+              504:'The profile service took too long to respond. Please retry shortly.'
+            };
+            if(messages[response.status])payload.error=messages[response.status];
+            const headers=new Headers(response.headers);headers.delete('content-length');headers.set('content-type','application/json; charset=utf-8');
+            return new Response(JSON.stringify(payload),{status:response.status,statusText:response.statusText,headers});
+          }catch(cause){
+            if(cause?.name==='AbortError')throw new Error('Profile lookup timed out after 18 seconds. Enka may be slow; wait a moment before retrying.');
+            if(cause instanceof TypeError)throw new Error('Could not reach the StatPaglu server. Check your connection and retry.');
+            throw cause;
+          }finally{
+            window.clearTimeout(timeout);
+            if(submitButton){submitButton.disabled=false;submitButton.removeAttribute('aria-busy');}
+          }
+        };
         const sharedUid=new URLSearchParams(location.search).get('uid');
         if(sharedUid && /^\\d{9,10}$/.test(sharedUid)) input.value=sharedUid; // Prefill only; never auto-fetch on page load.
         form?.addEventListener('submit',event=>{
