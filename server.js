@@ -4,6 +4,8 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('node:zlib');
+const net = require('node:net');
 const { EnkaNetwork } = require('enkanetwork');
 
 const root = __dirname;
@@ -35,8 +37,11 @@ const types = {
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(body);
+  const headers = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': 'no-store', 'Vary':'Accept-Encoding' };
+  if (type.includes('json') && Buffer.byteLength(body)>1024 && /(?:^|,)\s*gzip\s*(?:,|$)/i.test(res.req.headers['accept-encoding']||'')) {
+    return zlib.gzip(body,(err,compressed)=>{if(res.destroyed)return;if(!err)headers['Content-Encoding']='gzip';res.writeHead(status,headers);res.end(err?body:compressed);});
+  }
+  res.writeHead(status,headers);res.end(body);
 }
 
 function sendStatic(res, status, body, type = 'text/plain') {
@@ -56,12 +61,13 @@ const enka = new EnkaNetwork({
 // The wrapper refreshes its character/localization assets asynchronously.
 // Wait for that refresh before resolving IDs so newly released characters
 // (for example avatarId 10000140 / Vodyanitsa) are not treated as unknown.
-const assetsReady = require.main === module && enka.assetsUpdater
+const assetRefresh = require.main === module && enka.assetsUpdater
   ? enka.assetsUpdater.fetchAssets(true).catch((error) => {
       console.warn('[StatPaglu] Enka asset refresh failed:', error?.message || error);
     })
   : Promise.resolve();
 
+const assetsReady = Promise.race([assetRefresh,new Promise(resolve=>{const timer=setTimeout(resolve,4000);timer.unref();assetRefresh.then(()=>clearTimeout(timer),()=>clearTimeout(timer));})]);
 const cache = new Map();
 const pending = new Map();
 const MAX_CACHE = 200;
@@ -75,6 +81,21 @@ function allowLookup(ip) {
   return ++entry.count <= 30;
 }
 const TTL_MS = 60 * 1000;
+const STALE_MS = 5 * TTL_MS;
+function refreshProfile(uid){
+  if(pending.has(uid))return pending.get(uid);
+  if(pending.size>=MAX_PENDING)throw Object.assign(new Error('Server busy; retry shortly.'),{status:503});
+  const task=buildProfile(uid).then(data=>{const entry={data,at:Date.now()};cache.delete(uid);cache.set(uid,entry);while(cache.size>MAX_CACHE)cache.delete(cache.keys().next().value);return entry;}).finally(()=>pending.delete(uid));
+  pending.set(uid,task);return task;
+}
+function clientAddress(req){
+  // Only trust an explicitly configured number of proxy hops. Default to socket address.
+  const hops=Number(process.env.TRUST_PROXY_HOPS||0);
+  const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim());
+  const ip=Number.isInteger(hops)&&hops>0?forwarded[forwarded.length-hops]:null;
+  return ip&&net.isIP(ip)?ip:(req.socket.remoteAddress||'unknown');
+}
+function respondProfile(res,entry,state){return send(res,200,JSON.stringify({...entry.data,cacheState:state,fetchedAt:entry.at}));}
 
 const FIGHT_PROPS = {
   HP: 2,
@@ -770,22 +791,19 @@ if (require.main === module) {
   
     if (url.pathname === '/healthz') return send(res, 200, JSON.stringify({ ok: true }));
     if (match) {
-      const ip = req.socket.remoteAddress || 'unknown';
+      const ip = clientAddress(req);
       if (!allowLookup(ip)) { res.setHeader('Retry-After', '60'); return send(res, 429, JSON.stringify({ error: 'Too many requests; retry in one minute.' })); }
       const uid = match[1];
       const previous = cache.get(uid);
-      if (previous && Date.now() - previous.at < TTL_MS) return send(res, 200, JSON.stringify(previous.data));
+      if (previous && Date.now() - previous.at < TTL_MS && url.searchParams.get('refresh')!=='1') return respondProfile(res,previous,'cached');
       try {
-        if (!pending.has(uid)) {
-          if (pending.size >= MAX_PENDING) return send(res, 503, JSON.stringify({ error: 'Server busy; retry shortly.' }));
-          pending.set(uid, buildProfile(uid).finally(() => pending.delete(uid)));
+        if(previous && Date.now()-previous.at<STALE_MS && url.searchParams.get('refresh')!=='1'){
+          try{refreshProfile(uid).catch(()=>{});}catch(_){}
+          return respondProfile(res,previous,'stale');
         }
-        const data = await pending.get(uid);
-        cache.delete(uid);
-        cache.set(uid, { data, at: Date.now() });
-        while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
-        return send(res, 200, JSON.stringify(data));
+        return respondProfile(res,await refreshProfile(uid),'live');
       } catch (err) {
+        if(previous && Date.now()-previous.at<STALE_MS)return respondProfile(res,previous,'stale');
         return send(res, err.status || 502, JSON.stringify({ error: err.message || 'Could not reach Enka.network' }));
       }
     }
