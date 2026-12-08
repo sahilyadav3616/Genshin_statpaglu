@@ -82,12 +82,13 @@ function updateProfile(data){
   document.querySelector('#count').textContent=`${data.characters?.length||0} builds`;
   document.querySelector('#sourceLink').href=`https://enka.network/u/${data.uid}/`;
 }
-function topStats(stats){
-  const picked = priorityLabels.map(label=>stats.find(s=>s.label===label)).filter(Boolean).slice(0,4);
+function topStats(stats,character){
+  const special={'Raiden Shogun':['Energy Recharge','CRIT Rate','CRIT DMG','ATK'],'Nahida':['Elemental Mastery','CRIT Rate','CRIT DMG','Energy Recharge'],'Zhongli':['HP','Energy Recharge','CRIT Rate','CRIT DMG'],'Neuvillette':['HP','CRIT Rate','CRIT DMG','Energy Recharge'],'Furina':['HP','Energy Recharge','CRIT Rate','CRIT DMG'],'Kaedehara Kazuha':['Elemental Mastery','Energy Recharge','CRIT Rate','CRIT DMG']};
+  const picked = (special[character?.name]||priorityLabels).map(label=>stats.find(s=>s.label===label)).filter(Boolean).slice(0,4);
   return picked.length ? picked : stats.slice(0,4);
 }
-function statHTML(stats){
-  return topStats(stats).map(s=>`<div class="stat"><span>${escapeHTML(s.label.toUpperCase())}</span><b>${escapeHTML(s.value)}</b></div>`).join('');
+function statHTML(stats,character){
+  return topStats(stats,character).map(s=>`<div class="stat"><span>${escapeHTML(s.label.toUpperCase())}</span><b>${escapeHTML(s.value)}</b></div>`).join('');
 }
 function artifactCV(a){
   const subs = a.substats || [];
@@ -297,7 +298,14 @@ function render(data){currentCharacters=data.characters||[];document.querySelect
 function renderRoster(filterText){
   const roster=document.querySelector('#roster'); roster.innerHTML='';
   const tpl=document.querySelector('#cardTemplate'); const needle=filterText.trim().toLowerCase();
-  const filtered=currentCharacters.map((c,i)=>({c,i})).filter(({c})=>!needle||c.name.toLowerCase().includes(needle));
+  const elementFilter=document.querySelector('#elementFilter')?.value||'all',sort=document.querySelector('#rosterSort')?.value||'default';
+  const filtered=currentCharacters.map((c,i)=>({c,i})).filter(({c})=>(!needle||c.name.toLowerCase().includes(needle))&&(elementFilter==='all'||characterElement(c)===elementFilter));
+  const numeric=(c,label)=>Number(c.stats?.find(x=>x.label===label)?.rawValue??String(c.stats?.find(x=>x.label===label)?.value||'0').replace(/[^\d.]/g,''))||0;
+  const score=c=>(c.artifacts||[]).reduce((sum,a)=>sum+artifactCV(a),0);
+  if(sort==='name')filtered.sort((a,b)=>a.c.name.localeCompare(b.c.name));
+  if(sort==='level')filtered.sort((a,b)=>b.c.level-a.c.level);
+  if(sort==='cv')filtered.sort((a,b)=>score(b.c)-score(a.c));
+  if(sort==='atk')filtered.sort((a,b)=>numeric(b.c,'ATK')-numeric(a.c,'ATK'));
   if(!filtered.length){roster.innerHTML=`<div class="loading">NO CHARACTERS MATCH “${escapeHTML(filterText.toUpperCase())}”</div>`;return}
   filtered.forEach(({c,i},pos)=>{
     const el=tpl.content.firstElementChild.cloneNode(true), artifacts=c.artifacts||[], talents=c.talents||[];
@@ -307,7 +315,7 @@ function renderRoster(filterText){
     el.dataset.index=i;
     el.querySelector('.build-index').textContent=`BUILD ${String(pos+1).padStart(2,'0')}`;
     el.querySelector('.initial').textContent=c.name[0]||'?'; el.querySelector('h3').textContent=c.name;
-    el.querySelector('.level').textContent=`LV. ${c.level}`; el.querySelector('.key-stats').innerHTML=statHTML(c.stats||[]);
+    el.querySelector('.level').textContent=`LV. ${c.level}`; el.querySelector('.key-stats').innerHTML=statHTML(c.stats||[],c);
     el.querySelector('.weapon b').textContent=c.weapon?`${c.weapon.name} • ${c.weapon.rarity}★`:'No weapon data';
     el.querySelector('.weapon small').textContent=c.weapon?`Level ${c.weapon.level}  ·  R${c.weapon.refinement}`:'—';
     const setCounts={}; artifacts.forEach(a=>{if(a.setName&&a.setName!=='Unknown Set')setCounts[a.setName]=(setCounts[a.setName]||0)+1});
@@ -316,9 +324,9 @@ function renderRoster(filterText){
     el.querySelector('.talents').textContent=`${talents.length ? talents.slice(0,3).map((t,i)=>`${['Normal Attack','Elemental Skill','Elemental Burst'][i]} ${t.level}`).join(' · ') : 'No talent data'}`;
     el.querySelector('.constellations').textContent=`C${c.constellation||0}`;
     const imgEl=el.querySelector('.char-image');
-    if(c.image){imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
+    if(c.image){imgEl.decoding='async';imgEl.loading=pos<2?'eager':'lazy';imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
     if(c.weapon?.icon){el.querySelector('.weapon-img').src=c.weapon.icon;el.querySelector('.weapon-img').style.display='block';el.querySelector('.weapon-icon').style.display='none'}else{el.querySelector('.weapon-img').style.display='none';el.querySelector('.weapon-icon').style.display='inline'}
-    const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" />`:'').join('');
+    const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" loading="lazy" decoding="async" width="25" height="25" />`:'').join('');
     el.addEventListener('click',()=>openDetail(i));
     const downloadButton=el.querySelector('.card-download');
     downloadButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();downloadBuildCard(i);});
@@ -326,18 +334,18 @@ function renderRoster(filterText){
   });
 }
 let activeLookup;
-async function load(uid){
+async function load(uid,force=false){
   activeLookup?.abort();
   const lookup = new AbortController();
   activeLookup = lookup;
   const roster=document.querySelector('#roster');
   if(!API){setStatus('LOCAL PREVIEW',false);roster.innerHTML='<div class="loading">LIVE LOOKUPS NEED THE LOCAL SERVER<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Run <b>npm install</b>, then <b>node server.js</b>, then open http://localhost:4173.</small></div>';return}
   roster.innerHTML='<div class="loading">CONTACTING ENKA ARCHIVE<span></span></div>';
-  try{const res=await fetch(API+uid,{signal:lookup.signal});const data=await res.json();if(activeLookup!==lookup)return;if(!res.ok)throw new Error(data.error||'Profile is unavailable');if(!data.characters?.length)throw new Error('No public characters found');setStatus('ENKA LIVE DATA');updateProfile(data);render(data);rememberBuild(data);saveOfflineProfile(data);const requested=new URL(location.href).searchParams.get('character');if(requested){const index=currentCharacters.findIndex(c=>c.name===requested);if(index>=0)openDetail(index)}}
+  try{const res=await fetch(API+uid+(force?'?refresh=1':''),{signal:lookup.signal});const data=await res.json();if(activeLookup!==lookup)return;if(!res.ok)throw new Error(data.error||'Profile is unavailable');if(!data.characters?.length)throw new Error('No public characters found');setStatus(data.cacheState==='stale'?'CACHED · UPDATING':data.cacheState==='cached'?'RECENT CACHE':'ENKA LIVE DATA',data.cacheState!=='stale');updateProfile(data);render(data);rememberBuild(data);if(data.cacheState!=='stale')saveOfflineProfile(data);const requested=new URL(location.href).searchParams.get('character');if(requested){const index=currentCharacters.findIndex(c=>c.name===requested);if(index>=0)openDetail(index)}if(data.cacheState==='stale'&&!force){fetch(API+uid+'?refresh=1',{signal:lookup.signal}).then(async res=>{if(!res.ok)return;const fresh=await res.json();if(activeLookup!==lookup||fresh.cacheState==='stale'||!fresh.characters?.length)return;setStatus('ENKA LIVE DATA');updateProfile(fresh);if(document.querySelector('#detailModal').classList.contains('hidden')){currentCharacters=fresh.characters;populateCompareOptions();renderRoster(document.querySelector('#filterInput').value)}saveOfflineProfile(fresh)}).catch(()=>{})}}
   catch(err){if(activeLookup!==lookup||err.name==='AbortError')return;if(!navigator.onLine){const saved=getOfflineProfile(uid);if(saved){setStatus('OFFLINE SNAPSHOT · '+new Date(saved.at).toLocaleString(),false);updateProfile(saved.data);render(saved.data);return}}currentCharacters=[];populateCompareOptions();setStatus('UPDATE UNAVAILABLE',false);roster.innerHTML=`<div class="loading">${escapeHTML(err.message.toUpperCase())}<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Make sure the UID is valid and characters are set to public.</small></div>`}
 }
 document.querySelector('#uidForm').addEventListener('submit',e=>{e.preventDefault();const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(!/^\d{8,10}$/.test(uid)){document.querySelector('#uidInput').reportValidity();return;}load(uid)});
-document.querySelector('#reload').addEventListener('click',()=>{const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(uid.length<8)return;load(uid)});
+document.querySelector('#reload').addEventListener('click',()=>{const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(uid.length<8)return;load(uid,true)});
 document.querySelector('#filterInput').addEventListener('input',e=>renderRoster(e.target.value));
 document.querySelector('#compareButton')?.addEventListener('click',renderComparison);
 document.querySelector('#compareA')?.addEventListener('change',renderComparison);
@@ -392,7 +400,17 @@ window.addEventListener('load',()=>{
   window.addEventListener('pagehide',()=>clearTimeout(idleTimer),{once:true});
 })();
 
-(function(){const select=document.querySelector('#graphicsPreset');if(!select)return;let saved;try{saved=localStorage.getItem('statpaglu-graphics')}catch(_){}select.value=['ultra','balanced','performance'].includes(saved)?saved:(matchMedia('(pointer:coarse)').matches?'balanced':'ultra');function apply(){document.body.dataset.graphics=select.value;try{localStorage.setItem('statpaglu-graphics',select.value)}catch(_){}}select.addEventListener('change',apply);apply();})();
+(function(){
+ const select=document.querySelector('#graphicsPreset');if(!select)return;let saved;try{saved=localStorage.getItem('statpaglu-graphics')}catch(_){}
+ select.value=['auto','ultra','balanced','performance'].includes(saved)?saved:(matchMedia('(pointer:coarse)').matches?'balanced':'ultra');
+ let frame=0,last=0,windowStart=0,count=0,slow=0,fast=0,activeUntil=0;const levels=['performance','balanced','ultra'];
+ function quality(value){document.body.dataset.graphics=value;select.title=select.value==='auto'?'Auto: '+value:'Graphics: '+value}
+ function stop(){cancelAnimationFrame(frame);frame=0;last=0;windowStart=0;count=0;slow=0;fast=0}
+ function sample(now){if(select.value!=='auto'||document.hidden||now>activeUntil){stop();return}if(!windowStart)windowStart=now;count++;if(now-windowStart>=2000){const fps=count*1000/(now-windowStart);const i=levels.indexOf(document.body.dataset.graphics);if(fps<40){slow++;fast=0}else if(fps>=55){fast++;slow=0}else{slow=0;fast=0}if(slow>=2&&i>0){quality(levels[i-1]);slow=0}else if(fast>=5&&i<2){quality(levels[i+1]);fast=0}windowStart=now;count=0}last=now;frame=requestAnimationFrame(sample)}
+ function activate(){if(select.value!=='auto'||document.hidden)return;activeUntil=performance.now()+2500;if(!frame)frame=requestAnimationFrame(sample)}
+ function apply(){stop();quality(select.value==='auto'?'balanced':select.value);try{localStorage.setItem('statpaglu-graphics',select.value)}catch(_){}}
+ select.addEventListener('change',apply);window.addEventListener('scroll',activate,{passive:true});document.addEventListener('pointermove',activate,{passive:true});document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('tab-hidden',document.hidden);if(document.hidden)stop()});apply();
+})();
 document.addEventListener('keydown',e=>{const m=document.querySelector('#detailModal');if(e.key!=='Tab'||m.classList.contains('hidden'))return;const items=[...m.querySelectorAll('button:not([disabled]),a[href],input,select,[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!items.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
 
 function readHistory(){try{return JSON.parse(localStorage.getItem('statpaglu-history')||'[]')}catch(_){return []}}
@@ -405,3 +423,5 @@ const linkedUid=new URL(location.href).searchParams.get('uid');if(linkedUid&&/^\
 function getOfflineProfile(uid){try{return (JSON.parse(localStorage.getItem('statpaglu-offline-profiles')||'[]')).find(x=>String(x.data.uid)===String(uid))}catch(_){return null}}
 function saveOfflineProfile(data){try{const old=JSON.parse(localStorage.getItem('statpaglu-offline-profiles')||'[]');localStorage.setItem('statpaglu-offline-profiles',JSON.stringify([{at:Date.now(),data},...old.filter(x=>x.data.uid!==data.uid)].slice(0,3)))}catch(_){}}
 if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.warn));
+
+for(const id of ['elementFilter','rosterSort'])document.querySelector('#'+id)?.addEventListener('change',()=>renderRoster(document.querySelector('#filterInput').value));
