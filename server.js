@@ -32,7 +32,7 @@ const types = {
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(body);
 }
 
@@ -41,7 +41,7 @@ function sendStatic(res, status, body, type = 'text/plain') {
   const cacheControl = isCacheable
     ? 'public, max-age=86400, stale-while-revalidate=3600'
     : 'public, max-age=300, must-revalidate';
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cacheControl });
+  res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': cacheControl });
   res.end(body);
 }
 
@@ -60,6 +60,9 @@ const assetsReady = require.main === module && enka.assetsUpdater
   : Promise.resolve();
 
 const cache = new Map();
+const pending = new Map();
+const MAX_CACHE = 200;
+const MAX_PENDING = 12;
 const TTL_MS = 60 * 1000;
 
 const FIGHT_PROPS = {
@@ -634,6 +637,7 @@ function serializeCharacter(raw, meta) {
 
 async function fetchRaw(uid) {
   const upstream = await fetch(`https://enka.network/api/uid/${uid}`, {
+    signal: AbortSignal.timeout(10000),
     headers: { 'User-Agent': 'Genshin-StatPaglu/9.2.0 (local build viewer)', 'Accept': 'application/json' }
   });
   const text = await upstream.text();
@@ -758,8 +762,14 @@ if (require.main === module) {
       const previous = cache.get(uid);
       if (previous && Date.now() - previous.at < TTL_MS) return send(res, 200, JSON.stringify(previous.data));
       try {
-        const data = await buildProfile(uid);
+        if (!pending.has(uid)) {
+          if (pending.size >= MAX_PENDING) return send(res, 503, JSON.stringify({ error: 'Server busy; retry shortly.' }));
+          pending.set(uid, buildProfile(uid).finally(() => pending.delete(uid)));
+        }
+        const data = await pending.get(uid);
+        cache.delete(uid);
         cache.set(uid, { data, at: Date.now() });
+        while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
         return send(res, 200, JSON.stringify(data));
       } catch (err) {
         return send(res, err.status || 502, JSON.stringify({ error: err.message || 'Could not reach Enka.network' }));
