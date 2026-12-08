@@ -67,7 +67,8 @@ const assetRefresh = require.main === module && enka.assetsUpdater
     })
   : Promise.resolve();
 
-const assetsReady = Promise.race([assetRefresh,new Promise(resolve=>{const timer=setTimeout(resolve,4000);timer.unref();assetRefresh.then(()=>clearTimeout(timer),()=>clearTimeout(timer));})]);
+// Character metadata must finish refreshing before serializing new avatars.
+const assetsReady = assetRefresh;
 const cache = new Map();
 const pending = new Map();
 const MAX_CACHE = 200;
@@ -699,7 +700,9 @@ function resolveCharacterMeta(raw) {
   if (!id) return {};
   try {
     const depot = Number(raw?.skillDepotId || 0);
-    const character = enka.assets.characters.getById(id, depot || undefined);
+    let character;
+    try { character = enka.assets.characters.getById(id, depot || undefined); } catch (_) {}
+    if (!character) character = enka.assets.characters.getById(id);
     return {
       id: character.id,
       name: enka.assets.characters.getName(character, 'EN'),
@@ -748,8 +751,7 @@ function resolveArtifactMeta(rawArtifact) {
 }
 
 async function buildProfile(uid) {
-  await assetsReady;
-  const raw = await fetchRaw(uid);
+  const [raw] = await Promise.all([fetchRaw(uid), assetsReady]);
   const avatars = Array.isArray(raw.avatarInfoList) ? raw.avatarInfoList : [];
 
   const characters = avatars.map(a => {
