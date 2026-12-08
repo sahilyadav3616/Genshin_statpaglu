@@ -628,3 +628,26 @@ body.tab-hidden *,body.tab-hidden *::before,body.tab-hidden *::after{animation-p
 /* Remove decorative circular overlays from character art. */
 .build-card .card-glow,.build-card .orbit,.build-card .portrait::before,.build-card .portrait::after{display:none!important}
 .build-card .initial{text-shadow:none!important;box-shadow:none!important}
+
+/* Desktop hero: explicit non-overlapping columns, independent of glass positioning. */
+@media (min-width:901px){
+  .shell>.hero{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);column-gap:clamp(24px,4vw,56px);row-gap:0;align-items:start;width:100%;max-width:none;padding:clamp(44px,6vw,82px) 0 48px}
+  .shell>.hero>*{grid-column:1;min-width:0;max-width:100%}
+  .shell>.hero>.eyebrow{grid-row:1;margin-bottom:14px}
+  .shell>.hero>h1{grid-row:2;font-size:clamp(42px,5.6vw,76px);line-height:1.02;letter-spacing:-.055em;overflow-wrap:normal}
+  .shell>.hero>p:not(.hint){grid-row:3}
+  .shell>.hero>.uid-form{grid-row:4;width:100%;margin-top:8px}
+  .shell>.hero>.uid-form input{flex:1 1 0;min-width:0;width:0}
+  .shell>.hero>.uid-form button{flex:0 0 auto;white-space:nowrap}
+  .shell>.hero>.recent-history{grid-row:5;width:100%;margin:12px 0}
+  .shell>.hero>.hint{grid-row:6}
+  .shell>.hero>.fun-note{grid-row:7;justify-self:start}
+  .shell>.hero>.ost-player{grid-row:8;width:100%;margin-top:20px}
+  .shell>.hero>.voice-line{position:relative;inset:auto;grid-column:2;grid-row:1 / 5;align-self:center;width:100%;max-width:430px;min-height:220px;justify-self:end;margin:0;padding:clamp(20px,2.5vw,30px);overflow-wrap:anywhere}
+  .shell>.hero>.voice-line blockquote{font-size:clamp(16px,1.65vw,21px)}
+  .shell>.hero h1 em:after{right:-.5em}
+}
+@media (min-width:621px) and (max-width:900px){
+  .shell>.hero{width:100%;max-width:100%;padding:40px 0}
+  .shell>.hero>.voice-line{position:relative;inset:auto;margin:12px 0 24px;min-height:0}
+}
