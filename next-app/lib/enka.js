@@ -255,11 +255,11 @@ function resolveArtifactMeta(rawArtifact) {
 
 async function buildProfile(uid){
   await assetsReady;
-  const upstream=await fetch(`https://enka.network/api/uid/${uid}`,{headers:{'User-Agent':'Genshin-StatPaglu/9.2.0','Accept':'application/json'}});
+  const upstream=await fetch(`https://enka.network/api/uid/${uid}`,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'Genshin-StatPaglu/9.2.0','Accept':'application/json'}});
   const body=await upstream.text();let raw;try{raw=JSON.parse(body)}catch{throw new Error(`Enka returned invalid JSON (HTTP ${upstream.status})`)}
   if(!upstream.ok){const e=new Error(raw?.error||raw?.message||`Enka request failed (${upstream.status})`);e.status=upstream.status;throw e}
 
-  const chars=(raw.avatarInfoList||[]).map(a=>{
+  const chars=(Array.isArray(raw.avatarInfoList)?raw.avatarInfoList:[]).map(a=>{
     const meta=resolveCharacterMeta(a);
     const eq=Array.isArray(a?.equipList)?a.equipList:[];
     const weaponRaw=eq.find(x=>x?.flat?.itemType==='ITEM_WEAPON');
