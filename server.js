@@ -63,6 +63,14 @@ const cache = new Map();
 const pending = new Map();
 const MAX_CACHE = 200;
 const MAX_PENDING = 12;
+const rateWindows = new Map();
+function allowLookup(ip) {
+  const now = Date.now();
+  let entry = rateWindows.get(ip);
+  if (!entry || now >= entry.until) { entry = { count: 0, until: now + 60000 }; rateWindows.set(ip, entry); }
+  if (rateWindows.size > 5000) rateWindows.delete(rateWindows.keys().next().value);
+  return ++entry.count <= 30;
+}
 const TTL_MS = 60 * 1000;
 
 const FIGHT_PROPS = {
@@ -757,7 +765,10 @@ if (require.main === module) {
     const url = new URL(req.url, 'http://localhost');
     const match = url.pathname.match(/^\/api\/profile\/(\d{8,10})$/);
   
+    if (url.pathname === '/healthz') return send(res, 200, JSON.stringify({ ok: true }));
     if (match) {
+      const ip = req.socket.remoteAddress || 'unknown';
+      if (!allowLookup(ip)) { res.setHeader('Retry-After', '60'); return send(res, 429, JSON.stringify({ error: 'Too many requests; retry in one minute.' })); }
       const uid = match[1];
       const previous = cache.get(uid);
       if (previous && Date.now() - previous.at < TTL_MS) return send(res, 200, JSON.stringify(previous.data));
