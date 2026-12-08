@@ -197,9 +197,9 @@ function resolveAsset(filename) {
 
 
 function recentCharacterFallback(id){
-  const known={10000140:['Vodyanitsa','Vodyanitsa'],10000136:['Mitya','Mitya'],10000137:['Valeriy','Valeriy'],10000148:['Alyosha','Alyosha'],10000150:['Odette','Odette']};
+  const known={10000140:['Vodyanitsa','Vodyanitsa','Water'],10000136:['Mitya','Mitya','Electric'],10000137:['Valeriy','Valeriy','Electric'],10000143:['Vesna','Vesna'],10000148:['Alyosha','Alyosha','Electric'],10000150:['Odette','Odette','Ice']};
   const entry=known[id];if(!entry)return {};
-  const [name,icon]=entry;return {id,name,icons:{avatar:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png',gacha:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png'}};
+  const [name,icon,element]=entry;return {id,name,element,icons:{avatar:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png',gacha:'https://enka.network/ui/UI_Gacha_AvatarImg_'+icon+'.png'}};
 }
 function resolveCharacterMeta(raw) {
   const id = Number(raw?.avatarId || 0);
