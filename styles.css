@@ -472,3 +472,34 @@ body.dialog-open{overflow:hidden}
 .ost-video[hidden]{display:none!important}.ost-video:not([hidden]){position:static!important;width:100%!important;height:auto!important;opacity:1!important;pointer-events:auto!important;overflow:visible!important;flex-basis:100%}.ost-video iframe{width:min(100%,320px)!important;height:200px!important}.ost-player{flex-wrap:wrap}
 
 .recent-history{margin:12px auto;max-width:560px;font-size:12px}.recent-history #recentProfiles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.recent-history button{padding:6px 10px}#artifactQuality{font-size:13px;color:var(--ink);line-height:1.5}
+
+/* Responsive containment: never let intrinsic child widths expand the page. */
+html,body{max-width:100%;overflow-x:clip}
+.shell,.collection,.roster,.build-card,.nav-actions,.profile-panel,.section-heading,.compare-panel,.hero,.uid-form{min-width:0;box-sizing:border-box}
+.roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+.build-card{width:100%;max-width:100%;min-width:0}
+.card-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.card-bottom .talents{white-space:normal;overflow-wrap:anywhere;line-height:1.5;min-width:0}
+.card-bottom .constellations{white-space:nowrap;text-align:right}
+.equipment b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.35}
+.character-title h3{overflow-wrap:anywhere;min-width:0}
+@media(max-width:900px){.roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+.shell{width:calc(100% - 24px);max-width:100%;margin-inline:auto}
+.collection,.roster{width:100%;max-width:100%}
+.roster{grid-template-columns:minmax(0,1fr)}
+.topbar{height:auto;min-height:68px;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 0}
+.nav-actions{flex-wrap:wrap;justify-content:center;max-width:100%;gap:6px}
+.brand{max-width:100%;white-space:normal}
+.section-heading{flex-wrap:wrap;gap:8px}
+.section-heading>div{min-width:0}
+.uid-form input{flex:1 1 0;width:0;min-width:0}
+.profile-stats{flex-wrap:wrap;gap:10px}
+.equipment{grid-template-columns:minmax(0,1fr)}
+.card-actions .card-view-detail{min-width:0;white-space:normal}
+.ost-copy{min-width:0;max-width:100%}
+.ost-controls{flex-shrink:0}
+.compare-controls,.compare-grid{grid-template-columns:minmax(0,1fr)}
+.compare-controls select{width:100%;min-width:0}
+.recent-history,.voice-line,.support-panel,.seo-intro{max-width:100%;min-width:0}
+}
