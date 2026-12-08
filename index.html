@@ -215,7 +215,8 @@
             const mode=sort?.value||'showcase';
             if(Array.isArray(currentCharacters))currentCharacters.forEach((character,index)=>{if(character.__statpagluOrder==null)character.__statpagluOrder=index;});
             const order={showcase:(a,b)=>a.__statpagluOrder-b.__statpagluOrder,name:(a,b)=>String(a.name).localeCompare(String(b.name)),level:(a,b)=>Number(b.level||0)-Number(a.level||0),cv:(a,b)=>cvOf(b)-cvOf(a)}[mode];
-            if(mode!=='showcase' && Array.isArray(currentCharacters)) currentCharacters.sort(order);
+            if(Array.isArray(currentCharacters))currentCharacters.sort(order);
+            if(typeof populateCompareOptions==='function')populateCompareOptions();
             originalRenderRoster.call(this,filterText);
             document.querySelectorAll('#roster .build-card').forEach(card=>{
               const character=currentCharacters[Number(card.dataset.index)];
