@@ -168,7 +168,7 @@
         const copyLink = document.querySelector('#copyProfileLink');
         const storageKey = 'statpaglu-recent-uids';
         const regionNames = {'1':'CN','2':'CN','3':'CN','5':'CN','6':'NA','7':'EU','8':'ASIA','9':'TW / HK / MO'};
-        const readRecent = () => { try { const value=JSON.parse(localStorage.getItem(storageKey)||'[]'); return Array.isArray(value)?value.filter(x=>/^\\d{9,10}$/.test(String(x))).slice(0,6):[]; } catch { return []; } };
+        const readRecent = () => { try { const value=JSON.parse(localStorage.getItem(storageKey)||'[]'); return Array.isArray(value)?value.filter(x=>/^\d{9,10}$/.test(String(x))).slice(0,6):[]; } catch { return []; } };
         const writeRecent = uid => { const list=[uid,...readRecent().filter(x=>x!==uid)].slice(0,6); localStorage.setItem(storageKey,JSON.stringify(list)); renderRecent(); };
         const renderRecent = () => {
           if(!recent)return;
@@ -209,10 +209,10 @@
           }
         };
         const sharedUid=new URLSearchParams(location.search).get('uid');
-        if(sharedUid && /^\\d{9,10}$/.test(sharedUid)) input.value=sharedUid; // Prefill only; never auto-fetch on page load.
+        if(sharedUid && /^\d{9,10}$/.test(sharedUid)) input.value=sharedUid; // Prefill only; never auto-fetch on page load.
         form?.addEventListener('submit',event=>{
           const uid=input.value.trim();
-          if(!/^\\d{9,10}$/.test(uid)){
+          if(!/^\d{9,10}$/.test(uid)){
             event.preventDefault(); event.stopImmediatePropagation();
             error.textContent='Enter a valid 9- or 10-digit Genshin UID.';
             input.setCustomValidity('Enter a valid 9- or 10-digit Genshin UID.'); input.reportValidity();
@@ -226,7 +226,7 @@
         recent?.addEventListener('change',()=>{if(recent.value){input.value=recent.value; input.focus(); error.textContent='UID filled in. Press Load Profile to fetch it.';}});
         copyLink?.addEventListener('click',async()=>{
           const uid=input.value.trim();
-          if(!/^\\d{9,10}$/.test(uid)){error.textContent='Load or enter a valid UID first.';return;}
+          if(!/^\d{9,10}$/.test(uid)){error.textContent='Load or enter a valid UID first.';return;}
           const url=new URL(location.href);url.searchParams.set('uid',uid);
           try{await navigator.clipboard.writeText(url.toString());copyLink.textContent='COPIED ✓';}
           catch{error.textContent='Clipboard access was blocked. Copy the page URL from your browser.';}
