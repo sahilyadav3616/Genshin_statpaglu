@@ -324,7 +324,7 @@ function renderRoster(filterText){
     el.querySelector('.talents').textContent=`${talents.length ? talents.slice(0,3).map((t,i)=>`${['Normal Attack','Elemental Skill','Elemental Burst'][i]} ${t.level}`).join(' · ') : 'No talent data'}`;
     el.querySelector('.constellations').textContent=`C${c.constellation||0}`;
     const imgEl=el.querySelector('.char-image');
-    if(c.image){imgEl.decoding='async';imgEl.loading=pos<2?'eager':'lazy';imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
+    imgEl.addEventListener('error',()=>{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'},{once:true});if(c.image){imgEl.decoding='async';imgEl.loading=pos<2?'eager':'lazy';imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
     if(c.weapon?.icon){el.querySelector('.weapon-img').src=c.weapon.icon;el.querySelector('.weapon-img').style.display='block';el.querySelector('.weapon-icon').style.display='none'}else{el.querySelector('.weapon-img').style.display='none';el.querySelector('.weapon-icon').style.display='inline'}
     const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" loading="lazy" decoding="async" width="25" height="25" />`:'').join('');
     el.addEventListener('click',()=>openDetail(i));
