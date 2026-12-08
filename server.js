@@ -4,6 +4,8 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('node:zlib');
+const net = require('node:net');
 const { EnkaNetwork } = require('enkanetwork');
 
 const root = __dirname;
@@ -18,6 +20,8 @@ const files = new Map([
   ['/ayaka-snowflake.png', 'ayaka-snowflake.png'],
   ['/ayaka-snowflake.svg', 'ayaka-snowflake.svg'],
   ['/robots.txt', 'robots.txt'],
+  ['/sw.js', 'sw.js'],
+  ['/manifest.webmanifest', 'manifest.webmanifest'],
   ['/sitemap.xml', 'sitemap.xml'],
   ['/google925b67fbca680cb7.html', 'google925b67fbca680cb7.html']
 ]);
@@ -28,12 +32,16 @@ const types = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8'
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(body);
+  const headers = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': 'no-store', 'Vary':'Accept-Encoding' };
+  if (type.includes('json') && Buffer.byteLength(body)>1024 && /(?:^|,)\s*gzip\s*(?:,|$)/i.test(res.req.headers['accept-encoding']||'')) {
+    return zlib.gzip(body,(err,compressed)=>{if(res.destroyed)return;if(!err)headers['Content-Encoding']='gzip';res.writeHead(status,headers);res.end(err?body:compressed);});
+  }
+  res.writeHead(status,headers);res.end(body);
 }
 
 function sendStatic(res, status, body, type = 'text/plain') {
@@ -41,7 +49,7 @@ function sendStatic(res, status, body, type = 'text/plain') {
   const cacheControl = isCacheable
     ? 'public, max-age=86400, stale-while-revalidate=3600'
     : 'public, max-age=300, must-revalidate';
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cacheControl });
+  res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': type, 'Cache-Control': cacheControl });
   res.end(body);
 }
 
@@ -53,14 +61,42 @@ const enka = new EnkaNetwork({
 // The wrapper refreshes its character/localization assets asynchronously.
 // Wait for that refresh before resolving IDs so newly released characters
 // (for example avatarId 10000140 / Vodyanitsa) are not treated as unknown.
-const assetsReady = require.main === module && enka.assetsUpdater
+const assetRefresh = require.main === module && enka.assetsUpdater
   ? enka.assetsUpdater.fetchAssets(true).catch((error) => {
       console.warn('[StatPaglu] Enka asset refresh failed:', error?.message || error);
     })
   : Promise.resolve();
 
+// Character metadata must finish refreshing before serializing new avatars.
+const assetsReady = assetRefresh;
 const cache = new Map();
+const pending = new Map();
+const MAX_CACHE = 200;
+const MAX_PENDING = 12;
+const rateWindows = new Map();
+function allowLookup(ip) {
+  const now = Date.now();
+  let entry = rateWindows.get(ip);
+  if (!entry || now >= entry.until) { entry = { count: 0, until: now + 60000 }; rateWindows.set(ip, entry); }
+  if (rateWindows.size > 5000) rateWindows.delete(rateWindows.keys().next().value);
+  return ++entry.count <= 30;
+}
 const TTL_MS = 60 * 1000;
+const STALE_MS = 5 * TTL_MS;
+function refreshProfile(uid){
+  if(pending.has(uid))return pending.get(uid);
+  if(pending.size>=MAX_PENDING)throw Object.assign(new Error('Server busy; retry shortly.'),{status:503});
+  const task=buildProfile(uid).then(data=>{const entry={data,at:Date.now()};cache.delete(uid);cache.set(uid,entry);while(cache.size>MAX_CACHE)cache.delete(cache.keys().next().value);return entry;}).finally(()=>pending.delete(uid));
+  pending.set(uid,task);return task;
+}
+function clientAddress(req){
+  // Only trust an explicitly configured number of proxy hops. Default to socket address.
+  const hops=Number(process.env.TRUST_PROXY_HOPS||0);
+  const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim());
+  const ip=Number.isInteger(hops)&&hops>0?forwarded[forwarded.length-hops]:null;
+  return ip&&net.isIP(ip)?ip:(req.socket.remoteAddress||'unknown');
+}
+function respondProfile(res,entry,state){return send(res,200,JSON.stringify({...entry.data,cacheState:state,fetchedAt:entry.at}));}
 
 const FIGHT_PROPS = {
   HP: 2,
@@ -634,6 +670,7 @@ function serializeCharacter(raw, meta) {
 
 async function fetchRaw(uid) {
   const upstream = await fetch(`https://enka.network/api/uid/${uid}`, {
+    signal: AbortSignal.timeout(10000),
     headers: { 'User-Agent': 'Genshin-StatPaglu/9.2.0 (local build viewer)', 'Accept': 'application/json' }
   });
   const text = await upstream.text();
@@ -658,12 +695,20 @@ function characterElementFromAsset(character) {
   return character?.elementType ?? character?.element ?? character?.vision ?? null;
 }
 
+
+function recentCharacterFallback(id){
+  const known={10000140:['Vodyanitsa','Vodyanitsa','Water'],10000136:['Mitya','Mitya','Electric'],10000137:['Valeriy','Valeriy','Electric'],10000143:['Vesna','Vesna'],10000148:['Alyosha','Alyosha','Electric'],10000150:['Odette','Odette','Ice']};
+  const entry=known[id];if(!entry)return {};
+  const [name,icon,element]=entry;return {id,name,element,icons:{avatar:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png',gacha:'https://enka.network/ui/UI_Gacha_AvatarImg_'+icon+'.png'}};
+}
 function resolveCharacterMeta(raw) {
   const id = Number(raw?.avatarId || 0);
   if (!id) return {};
   try {
     const depot = Number(raw?.skillDepotId || 0);
-    const character = enka.assets.characters.getById(id, depot || undefined);
+    let character;
+    try { character = enka.assets.characters.getById(id, depot || undefined); } catch (_) {}
+    if (!character) character = enka.assets.characters.getById(id);
     return {
       id: character.id,
       name: enka.assets.characters.getName(character, 'EN'),
@@ -676,7 +721,7 @@ function resolveCharacterMeta(raw) {
       }
     };
   } catch (_) {
-    return {};
+    return recentCharacterFallback(id);
   }
 }
 
@@ -712,8 +757,7 @@ function resolveArtifactMeta(rawArtifact) {
 }
 
 async function buildProfile(uid) {
-  await assetsReady;
-  const raw = await fetchRaw(uid);
+  const [raw] = await Promise.all([fetchRaw(uid), assetsReady]);
   const avatars = Array.isArray(raw.avatarInfoList) ? raw.avatarInfoList : [];
 
   const characters = avatars.map(a => {
@@ -753,15 +797,21 @@ if (require.main === module) {
     const url = new URL(req.url, 'http://localhost');
     const match = url.pathname.match(/^\/api\/profile\/(\d{8,10})$/);
   
+    if (url.pathname === '/healthz') return send(res, 200, JSON.stringify({ ok: true }));
     if (match) {
+      const ip = clientAddress(req);
+      if (!allowLookup(ip)) { res.setHeader('Retry-After', '60'); return send(res, 429, JSON.stringify({ error: 'Too many requests; retry in one minute.' })); }
       const uid = match[1];
       const previous = cache.get(uid);
-      if (previous && Date.now() - previous.at < TTL_MS) return send(res, 200, JSON.stringify(previous.data));
+      if (previous && Date.now() - previous.at < TTL_MS && url.searchParams.get('refresh')!=='1') return respondProfile(res,previous,'cached');
       try {
-        const data = await buildProfile(uid);
-        cache.set(uid, { data, at: Date.now() });
-        return send(res, 200, JSON.stringify(data));
+        if(previous && Date.now()-previous.at<STALE_MS && url.searchParams.get('refresh')!=='1'){
+          try{refreshProfile(uid).catch(()=>{});}catch(_){}
+          return respondProfile(res,previous,'stale');
+        }
+        return respondProfile(res,await refreshProfile(uid),'live');
       } catch (err) {
+        if(previous && Date.now()-previous.at<STALE_MS)return respondProfile(res,previous,'stale');
         return send(res, err.status || 502, JSON.stringify({ error: err.message || 'Could not reach Enka.network' }));
       }
     }
@@ -771,6 +821,7 @@ if (require.main === module) {
     const ext = path.extname(file);
     fs.readFile(path.join(root, file), (err, data) => {
       if (err) return send(res, 500, 'Could not read app file', 'text/plain');
+      if (file === 'sw.js') return send(res, 200, data, types[ext]);
       sendStatic(res, 200, data, types[ext] || 'application/octet-stream');
     });
   }).listen(Number(process.env.PORT || 4173), () => console.log(`Genshin StatPaglu v9.2.0 is running on port ${process.env.PORT || 4173}`));

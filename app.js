@@ -82,12 +82,13 @@ function updateProfile(data){
   document.querySelector('#count').textContent=`${data.characters?.length||0} builds`;
   document.querySelector('#sourceLink').href=`https://enka.network/u/${data.uid}/`;
 }
-function topStats(stats){
-  const picked = priorityLabels.map(label=>stats.find(s=>s.label===label)).filter(Boolean).slice(0,4);
+function topStats(stats,character){
+  const special={'Raiden Shogun':['Energy Recharge','CRIT Rate','CRIT DMG','ATK'],'Nahida':['Elemental Mastery','CRIT Rate','CRIT DMG','Energy Recharge'],'Zhongli':['HP','Energy Recharge','CRIT Rate','CRIT DMG'],'Neuvillette':['HP','CRIT Rate','CRIT DMG','Energy Recharge'],'Furina':['HP','Energy Recharge','CRIT Rate','CRIT DMG'],'Kaedehara Kazuha':['Elemental Mastery','Energy Recharge','CRIT Rate','CRIT DMG']};
+  const picked = (special[character?.name]||priorityLabels).map(label=>stats.find(s=>s.label===label)).filter(Boolean).slice(0,4);
   return picked.length ? picked : stats.slice(0,4);
 }
-function statHTML(stats){
-  return topStats(stats).map(s=>`<div class="stat"><span>${escapeHTML(s.label.toUpperCase())}</span><b>${escapeHTML(s.value)}</b></div>`).join('');
+function statHTML(stats,character){
+  return topStats(stats,character).map(s=>`<div class="stat"><span>${escapeHTML(s.label.toUpperCase())}</span><b>${escapeHTML(s.value)}</b></div>`).join('');
 }
 function artifactCV(a){
   const subs = a.substats || [];
@@ -118,12 +119,15 @@ function openDetail(index){
   modal.querySelector('.detail-weapon').innerHTML = bd.weapon ? `<div class="breakdown-grid"><div class="breakdown-box wide"><span>BASE ATK</span><b>${numberText(bd.weapon.baseAttack)}</b><small>Weapon base attack</small></div>${weaponStats.length ? weaponStats.map(x=>`<div class="breakdown-box"><span>${escapeHTML(x.label)}</span><b>${x.percent?percentText(x.value):numberText(x.value)}</b><small>Weapon secondary</small></div>`).join('') : '<div class="breakdown-box"><span>SECONDARY</span><b>—</b><small>No weapon secondary stat exposed</small></div>'}</div>` : '<p class="detail-empty">No weapon stat data available.</p>';
   const artifactRows = Object.entries(bd.artifacts||{}).map(([key,value])=>{const label=key.replace(/^FIGHT_PROP_/,'').replace(/_/g,' ');return `<div class="detail-stat"><span>${escapeHTML(label)}</span><b>${renderBreakdownStat(key,value)}</b></div>`;}).join('');
   const base=bd.baseCharacter||{}, bonus=bd.bonus||{};
-  modal.querySelector('.artifact-summary').innerHTML=`<div class="breakdown-grid"><div class="breakdown-box"><span>CHARACTER BASE HP</span><b>${numberText(base.HP)}</b><small>Before equipment bonuses</small></div><div class="breakdown-box"><span>CHARACTER BASE ATK</span><b>${numberText(base.ATK)}</b><small>Character only, before weapon/artifacts</small></div><div class="breakdown-box"><span>WEAPON BASE ATK</span><b>${numberText(bd.weapon?.baseAttack)}</b><small>Weapon base attack</small></div><div class="breakdown-box"><span>CHARACTER BASE DEF</span><b>${numberText(base.DEF)}</b><small>Before equipment bonuses</small></div><div class="breakdown-box"><span>EQUIPMENT BONUS ATK</span><b>+${numberText(bonus.ATK)}</b><small>Final ATK − character + weapon base</small></div><div class="breakdown-box"><span>EQUIPMENT BONUS HP</span><b>+${numberText(bonus.HP)}</b><small>Final HP − character base</small></div><div class="breakdown-box"><span>EQUIPMENT BONUS DEF</span><b>+${numberText(bonus.DEF)}</b><small>Final DEF − character base</small></div><div class="breakdown-box wide"><span>ARTIFACT CONTRIBUTIONS</span><div class="artifact-contribution-grid">${artifactRows || '<span class="detail-empty">No artifact contribution data available.</span>'}</div></div></div>`;
+  modal.querySelector('.artifact-summary').innerHTML=`<div class="breakdown-grid"><div class="breakdown-box"><span>CHARACTER BASE HP</span><b>${numberText(base.HP)}</b><small>Before equipment bonuses</small></div><div class="breakdown-box"><span>CHARACTER BASE ATK</span><b>${numberText(base.ATK)}</b><small>Character only, before weapon/artifacts</small></div><div class="breakdown-box"><span>WEAPON BASE ATK</span><b>${numberText(bd.weapon?.baseAttack)}</b><small>Weapon base attack</small></div><div class="breakdown-box"><span>CHARACTER BASE DEF</span><b>${numberText(base.DEF)}</b><small>Before equipment bonuses</small></div><div class="breakdown-box"><span>TOTAL BONUS ATK</span><b>+${numberText(bonus.ATK)}</b><small>Final ATK − character + weapon base</small></div><div class="breakdown-box"><span>TOTAL BONUS HP</span><b>+${numberText(bonus.HP)}</b><small>Final HP − character base</small></div><div class="breakdown-box"><span>TOTAL BONUS DEF</span><b>+${numberText(bonus.DEF)}</b><small>Final DEF − character base</small></div><div class="breakdown-box wide"><span>ARTIFACT CONTRIBUTIONS</span><div class="artifact-contribution-grid">${artifactRows || '<span class="detail-empty">No artifact contribution data available.</span>'}</div></div></div>`;
   modal.querySelector('.detail-talents').innerHTML = c.talents.length ? c.talents.slice(0,3).map((t,i)=>`<div class="detail-stat"><span>${['Normal Attack','Elemental Skill','Elemental Burst'][i]}</span><b>Lv. ${t.level}</b></div>`).join('') : '<p class="detail-empty">No talent data available.</p>';
   modal.querySelector('.detail-artifacts').innerHTML = c.artifacts.length ? c.artifacts.map(a => `<div class="artifact-detail-card"><div class="artifact-head">${a.icon ? `<img class="artifact-img" src="${escapeHTML(a.icon)}" alt="" loading="lazy" />` : ''}<div><b>${escapeHTML(a.name)}</b><span>${escapeHTML(a.setName)} · ${escapeHTML(a.slot)} · +${a.level}</span></div></div><div class="artifact-main"><span>${escapeHTML(a.mainStat.label)}</span><b>${escapeHTML(a.mainStat.value)}</b></div><div class="artifact-cv"><span>CRIT VALUE</span><b>${artifactCV(a).toFixed(1)}</b></div><div class="artifact-subs">${a.substats?.length ? a.substats.map(sub=>`<div><span>${escapeHTML(sub.label)}</span><b>${escapeHTML(sub.value)}</b></div>`).join('') : '<span class="detail-empty">No substats supplied</span>'}</div></div>`).join('') : '<p class="detail-empty">No artifact data available.</p>';
-  modal.classList.remove('hidden');
+  const quality=modal.querySelector('#artifactQuality');if(quality){const artifacts=c.artifacts||[];const cv=artifacts.reduce((sum,a)=>sum+artifactCV(a),0);quality.textContent=artifacts.length?('Total artifact substat CV: '+cv.toFixed(1)+' · '+artifacts.length+' pieces. CV measures crit only, not overall build quality.'): 'No artifact data available.';const roles={'Nahida':['Elemental Mastery','CRIT Rate','CRIT DMG'],'Kazuha':['Elemental Mastery','Energy Recharge'],'Kaedehara Kazuha':['Elemental Mastery','Energy Recharge'],'Zhongli':['HP%','Energy Recharge'],'Neuvillette':['HP%','CRIT Rate','CRIT DMG'],'Furina':['HP%','Energy Recharge','CRIT Rate','CRIT DMG'],'Bennett':['Energy Recharge','HP%'],'Kamisato Ayaka':['ATK%','CRIT DMG','Energy Recharge'],'Raiden Shogun':['Energy Recharge','CRIT Rate','CRIT DMG','ATK%']};const priorities=roles[c.name];if(priorities)quality.textContent+=' Suggested priorities (common build, not universal): '+priorities.join(', ')+'.';}
+  detailReturnFocus=document.activeElement;
+  modal.classList.remove('hidden');document.body.classList.add('dialog-open');modal.querySelector('.detail-close')?.focus();
 }
-function closeDetail(){const modal=document.querySelector('#detailModal');modal.classList.add('hidden');modal.dataset.characterIndex='';}
+let detailReturnFocus;
+function closeDetail(){const modal=document.querySelector('#detailModal');if(modal.classList.contains('hidden'))return;modal.classList.add('hidden');modal.dataset.characterIndex='';document.body.classList.remove('dialog-open');detailReturnFocus?.focus();}
 function buildCardColor(element){return ({anemo:'#72d7b3',geo:'#e6b95e',electro:'#b49aff',dendro:'#a4d86c',hydro:'#65c8f2',pyro:'#ff8b72',cryo:'#a2e5f2'})[element]||'#a99aff';}
 function loadCardImage(url){
  return new Promise(resolve=>{
@@ -290,11 +294,18 @@ function renderComparison(){
   output.innerHTML='<div class="compare-legend"><span class="legend-a"><i></i>'+escapeHTML(a.name)+'</span><span class="legend-b"><i></i>'+escapeHTML(b.name)+'</span></div><div class="compare-grid">'+(rows||'<p class="compare-empty">These characters do not have comparable stats in the current data.</p>')+'</div>';
   requestAnimationFrame(()=>output.querySelectorAll('.compare-bar').forEach(bar=>bar.classList.add('is-visible')));
 }
-function render(data){currentCharacters=data.characters||[];document.querySelector('#filterInput').value='';populateCompareOptions();renderRoster('')}
+function render(data){currentCharacters=data.characters||[];document.querySelector('#filterInput').value='';const element=document.querySelector('#elementFilter');if(element)element.value='all';populateCompareOptions();renderRoster('')}
 function renderRoster(filterText){
   const roster=document.querySelector('#roster'); roster.innerHTML='';
   const tpl=document.querySelector('#cardTemplate'); const needle=filterText.trim().toLowerCase();
-  const filtered=currentCharacters.map((c,i)=>({c,i})).filter(({c})=>!needle||c.name.toLowerCase().includes(needle));
+  const elementFilter=document.querySelector('#elementFilter')?.value||'all',sort=document.querySelector('#rosterSort')?.value||'default';
+  const filtered=currentCharacters.map((c,i)=>({c,i})).filter(({c})=>(!needle||c.name.toLowerCase().includes(needle))&&(elementFilter==='all'||characterElement(c)===elementFilter));
+  const numeric=(c,label)=>Number(c.stats?.find(x=>x.label===label)?.rawValue??String(c.stats?.find(x=>x.label===label)?.value||'0').replace(/[^\d.]/g,''))||0;
+  const score=c=>(c.artifacts||[]).reduce((sum,a)=>sum+artifactCV(a),0);
+  if(sort==='name')filtered.sort((a,b)=>a.c.name.localeCompare(b.c.name));
+  if(sort==='level')filtered.sort((a,b)=>b.c.level-a.c.level);
+  if(sort==='cv')filtered.sort((a,b)=>score(b.c)-score(a.c));
+  if(sort==='atk')filtered.sort((a,b)=>numeric(b.c,'ATK')-numeric(a.c,'ATK'));
   if(!filtered.length){roster.innerHTML=`<div class="loading">NO CHARACTERS MATCH “${escapeHTML(filterText.toUpperCase())}”</div>`;return}
   filtered.forEach(({c,i},pos)=>{
     const el=tpl.content.firstElementChild.cloneNode(true), artifacts=c.artifacts||[], talents=c.talents||[];
@@ -304,7 +315,7 @@ function renderRoster(filterText){
     el.dataset.index=i;
     el.querySelector('.build-index').textContent=`BUILD ${String(pos+1).padStart(2,'0')}`;
     el.querySelector('.initial').textContent=c.name[0]||'?'; el.querySelector('h3').textContent=c.name;
-    el.querySelector('.level').textContent=`LV. ${c.level}`; el.querySelector('.key-stats').innerHTML=statHTML(c.stats||[]);
+    el.querySelector('.level').textContent=`LV. ${c.level}`; el.querySelector('.key-stats').innerHTML=statHTML(c.stats||[],c);
     el.querySelector('.weapon b').textContent=c.weapon?`${c.weapon.name} • ${c.weapon.rarity}★`:'No weapon data';
     el.querySelector('.weapon small').textContent=c.weapon?`Level ${c.weapon.level}  ·  R${c.weapon.refinement}`:'—';
     const setCounts={}; artifacts.forEach(a=>{if(a.setName&&a.setName!=='Unknown Set')setCounts[a.setName]=(setCounts[a.setName]||0)+1});
@@ -313,24 +324,29 @@ function renderRoster(filterText){
     el.querySelector('.talents').textContent=`${talents.length ? talents.slice(0,3).map((t,i)=>`${['Normal Attack','Elemental Skill','Elemental Burst'][i]} ${t.level}`).join(' · ') : 'No talent data'}`;
     el.querySelector('.constellations').textContent=`C${c.constellation||0}`;
     const imgEl=el.querySelector('.char-image');
-    if(c.image){imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
+    imgEl.addEventListener('error',()=>{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'},{once:true});if(c.image){imgEl.decoding='async';imgEl.loading=pos<2?'eager':'lazy';imgEl.src=c.image;imgEl.style.display='block';el.querySelector('.portrait').style.display='none'}else{imgEl.style.display='none';el.querySelector('.portrait').style.display='grid'}
     if(c.weapon?.icon){el.querySelector('.weapon-img').src=c.weapon.icon;el.querySelector('.weapon-img').style.display='block';el.querySelector('.weapon-icon').style.display='none'}else{el.querySelector('.weapon-img').style.display='none';el.querySelector('.weapon-icon').style.display='inline'}
-    const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" />`:'').join('');
+    const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" loading="lazy" decoding="async" width="25" height="25" />`:'').join('');
     el.addEventListener('click',()=>openDetail(i));
     const downloadButton=el.querySelector('.card-download');
     downloadButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();downloadBuildCard(i);});
     roster.appendChild(el);
   });
 }
-async function load(uid){
+let activeLookup;
+async function load(uid,force=false){
+  closeDetail();
+  activeLookup?.abort();
+  const lookup = new AbortController();
+  activeLookup = lookup;
   const roster=document.querySelector('#roster');
-  if(!API){if(uid==='863353806'&&window.profileCache){setStatus('SNAPSHOT MODE',false);updateProfile(window.profileCache);render(window.profileCache);return}setStatus('LOCAL PREVIEW',false);roster.innerHTML='<div class="loading">LIVE LOOKUPS NEED THE LOCAL SERVER<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Run <b>npm install</b>, then <b>node server.js</b>, then open http://localhost:4173.</small></div>';return}
+  if(!API){setStatus('LOCAL PREVIEW',false);roster.innerHTML='<div class="loading">LIVE LOOKUPS NEED THE LOCAL SERVER<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Run <b>npm install</b>, then <b>node server.js</b>, then open http://localhost:4173.</small></div>';return}
   roster.innerHTML='<div class="loading">CONTACTING ENKA ARCHIVE<span></span></div>';
-  try{const res=await fetch(API+uid);const data=await res.json();if(!res.ok)throw new Error(data.error||'Profile is unavailable');if(!data.characters?.length)throw new Error('No public characters found');setStatus('ENKA LIVE DATA');updateProfile(data);render(data)}
-  catch(err){setStatus('UPDATE UNAVAILABLE',false);roster.innerHTML=`<div class="loading">${escapeHTML(err.message.toUpperCase())}<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Make sure the UID is valid and characters are set to public.</small></div>`}
+  try{const res=await fetch(API+uid+(force?'?refresh=1':''),{signal:lookup.signal});const data=await res.json();if(activeLookup!==lookup)return;if(!res.ok)throw new Error(data.error||'Profile is unavailable');if(!data.characters?.length)throw new Error('No public characters found');setStatus(data.cacheState==='stale'?(force?'CACHED · ENKA UNAVAILABLE':'CACHED · UPDATING'):data.cacheState==='cached'?'RECENT CACHE':'ENKA LIVE DATA',data.cacheState!=='stale');updateProfile(data);render(data);rememberBuild(data);if(data.cacheState!=='stale')saveOfflineProfile(data);const linkParams=new URL(location.href).searchParams;const requested=linkParams.get('uid')===uid?linkParams.get('character'):null;if(requested){const index=currentCharacters.findIndex(c=>c.name===requested);if(index>=0)openDetail(index)}if(data.cacheState==='stale'&&!force){fetch(API+uid+'?refresh=1',{signal:lookup.signal}).then(async res=>{if(activeLookup!==lookup)return;if(!res.ok){setStatus('CACHED · ENKA UNAVAILABLE',false);return;}const fresh=await res.json();if(activeLookup!==lookup)return;if(fresh.cacheState==='stale'||!fresh.characters?.length){setStatus('CACHED · ENKA UNAVAILABLE',false);return;}if(document.querySelector('#detailModal').classList.contains('hidden')){setStatus('ENKA LIVE DATA');updateProfile(fresh);currentCharacters=fresh.characters;populateCompareOptions();renderRoster(document.querySelector('#filterInput').value)}else{setStatus('UPDATED DATA · REFRESH TO VIEW',false)}saveOfflineProfile(fresh)}).catch(()=>{if(activeLookup===lookup)setStatus('CACHED · ENKA UNAVAILABLE',false)})}}
+  catch(err){if(activeLookup!==lookup||err.name==='AbortError')return;if(!navigator.onLine){const saved=getOfflineProfile(uid);if(saved){setStatus('OFFLINE SNAPSHOT · '+new Date(saved.at).toLocaleString(),false);updateProfile(saved.data);render(saved.data);return}}currentCharacters=[];populateCompareOptions();setStatus('UPDATE UNAVAILABLE',false);roster.innerHTML=`<div class="loading">${escapeHTML(err.message.toUpperCase())}<br><small style="font:10px Outfit;color:#777;letter-spacing:0">Make sure the UID is valid and characters are set to public.</small></div>`}
 }
-document.querySelector('#uidForm').addEventListener('submit',e=>{e.preventDefault();const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(uid.length<8)return;load(uid)});
-document.querySelector('#reload').addEventListener('click',()=>{const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(uid.length<8)return;load(uid)});
+document.querySelector('#uidForm').addEventListener('submit',e=>{e.preventDefault();const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(!/^\d{8,10}$/.test(uid)){document.querySelector('#uidInput').reportValidity();return;}load(uid)});
+document.querySelector('#reload').addEventListener('click',()=>{const uid=document.querySelector('#uidInput').value.replace(/\D/g,'');if(uid.length<8)return;load(uid,true)});
 document.querySelector('#filterInput').addEventListener('input',e=>renderRoster(e.target.value));
 document.querySelector('#compareButton')?.addEventListener('click',renderComparison);
 document.querySelector('#compareA')?.addEventListener('change',renderComparison);
@@ -347,10 +363,11 @@ let ostPlayer=null,ostReady=false;
 function isBlockedOstTitle(title){return OST_BLOCKED.test(String(title||''))}
 function setOstStatus(title,playing){const t=document.querySelector('#ostTitle'),s=document.querySelector('#ostStatus'),p=document.querySelector('#ostPlay');if(t)t.textContent=title||'GENSHIN OST';if(s)s.textContent=playing?'NOW PLAYING · HOYO-MIX':'PAUSED · HOYO-MIX';if(p)p.textContent=playing?'Ⅱ':'▶';}
 function loadRandomOstPlaylist(){if(!ostPlayer||!ostReady)return;const list=OST_PLAYLISTS[Math.floor(Math.random()*OST_PLAYLISTS.length)];ostPlayer.loadPlaylist({listType:'playlist',list});ostPlayer.setShuffle(true);}
-function initOstPlayer(){if(ostPlayer||!window.YT||!YT.Player)return;ostPlayer=new YT.Player('ostYoutube',{width:'1',height:'1',playerVars:{autoplay:0,controls:0,rel:0,playsinline:1},events:{onReady:()=>{ostReady=true;loadRandomOstPlaylist();setOstStatus('GENSHIN OST',false);},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){let title='GENSHIN OST';try{title=e.target.getVideoData().title||title}catch(_){}if(isBlockedOstTitle(title)){e.target.nextVideo();return}setOstStatus(title,true);}else if(e.data===YT.PlayerState.PAUSED)setOstStatus(document.querySelector('#ostTitle')?.textContent,false);else if(e.data===YT.PlayerState.ENDED)e.target.nextVideo();}}});}
+function initOstPlayer(){if(ostPlayer||!window.YT||!YT.Player)return;ostPlayer=new YT.Player('ostYoutube',{width:'320',height:'200',playerVars:{autoplay:0,controls:1,rel:0,playsinline:1},events:{onReady:()=>{ostReady=true;loadRandomOstPlaylist();},onError:()=>{document.querySelector('#ostStatus').textContent='TRACK UNAVAILABLE · TRY NEXT';},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){let title='GENSHIN OST';try{title=e.target.getVideoData().title||title}catch(_){}if(isBlockedOstTitle(title)){e.target.nextVideo();return}setOstStatus(title,true);}else if(e.data===YT.PlayerState.PAUSED)setOstStatus(document.querySelector('#ostTitle')?.textContent,false);else if(e.data===YT.PlayerState.ENDED)e.target.nextVideo();}}});}
 window.onYouTubeIframeAPIReady=initOstPlayer;
-const ytScript=document.createElement('script');ytScript.src='https://www.youtube.com/iframe_api';ytScript.async=true;document.head.appendChild(ytScript);
-document.querySelector('#ostPlay')?.addEventListener('click',()=>{if(!ostPlayer||!ostReady)return;if(ostPlayer.getPlayerState()===YT.PlayerState.PLAYING)ostPlayer.pauseVideo();else ostPlayer.playVideo();});
+let ostLoading=false;
+function startOst(){if(ostLoading)return;ostLoading=true;document.querySelector('.ost-video').hidden=false;document.querySelector('#ostStatus').textContent='LOADING PLAYER';const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.onerror=()=>{ostLoading=false;script.remove();document.querySelector('#ostStatus').textContent='PLAYER UNAVAILABLE · RETRY';};document.head.appendChild(script);}
+document.querySelector('#ostPlay')?.addEventListener('click',()=>{if(!ostPlayer||!ostReady){startOst();return;}if(ostPlayer.getPlayerState()===YT.PlayerState.PLAYING)ostPlayer.pauseVideo();else ostPlayer.playVideo();});
 document.querySelector('#ostPrev')?.addEventListener('click',()=>{if(ostPlayer&&ostReady)ostPlayer.previousVideo();});
 document.querySelector('#ostNext')?.addEventListener('click',()=>{if(ostPlayer&&ostReady)ostPlayer.nextVideo();});
 
@@ -383,3 +400,29 @@ window.addEventListener('load',()=>{
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('pagehide',()=>clearTimeout(idleTimer),{once:true});
 })();
+
+(function(){
+ const select=document.querySelector('#graphicsPreset');if(!select)return;let saved;try{saved=localStorage.getItem('statpaglu-graphics')}catch(_){}
+ select.value=['auto','ultra','balanced','performance'].includes(saved)?saved:(matchMedia('(pointer:coarse)').matches?'balanced':'ultra');
+ let frame=0,last=0,windowStart=0,count=0,slow=0,fast=0,activeUntil=0;const levels=['performance','balanced','ultra'];
+ function quality(value){document.body.dataset.graphics=value;select.title=select.value==='auto'?'Auto: '+value:'Graphics: '+value}
+ function stop(){cancelAnimationFrame(frame);frame=0;last=0;windowStart=0;count=0;slow=0;fast=0}
+ function sample(now){if(select.value!=='auto'||document.hidden||now>activeUntil){stop();return}if(!windowStart)windowStart=now;count++;if(now-windowStart>=2000){const fps=count*1000/(now-windowStart);const i=levels.indexOf(document.body.dataset.graphics);if(fps<40){slow++;fast=0}else if(fps>=55){fast++;slow=0}else{slow=0;fast=0}if(slow>=2&&i>0){quality(levels[i-1]);slow=0}else if(fast>=5&&i<2){quality(levels[i+1]);fast=0}windowStart=now;count=0}last=now;frame=requestAnimationFrame(sample)}
+ function activate(){if(select.value!=='auto'||document.hidden)return;activeUntil=performance.now()+2500;if(!frame)frame=requestAnimationFrame(sample)}
+ function apply(){stop();quality(select.value==='auto'?'balanced':select.value);try{localStorage.setItem('statpaglu-graphics',select.value)}catch(_){}}
+ select.addEventListener('change',apply);window.addEventListener('scroll',activate,{passive:true});document.addEventListener('pointermove',activate,{passive:true});document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('tab-hidden',document.hidden);if(document.hidden)stop()});apply();
+})();
+document.addEventListener('keydown',e=>{const m=document.querySelector('#detailModal');if(e.key!=='Tab'||m.classList.contains('hidden'))return;const items=[...m.querySelectorAll('button:not([disabled]),a[href],input,select,[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!items.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+
+function readHistory(){try{const entries=JSON.parse(localStorage.getItem('statpaglu-history')||'[]');return Array.isArray(entries)?entries.filter(x=>x&&typeof x.uid==='string'&&typeof x.name==='string'):[]}catch(_){return []}}
+function renderHistory(){const el=document.querySelector('#recentProfiles');if(!el)return;el.replaceChildren();for(const item of readHistory()){const b=document.createElement('button');b.type='button';b.className='ghost-button';b.textContent=item.name+' · '+item.uid;b.onclick=()=>{document.querySelector('#uidInput').value=item.uid;load(item.uid)};el.append(b)}}
+function rememberBuild(data){try{const uid=String(data.uid);const history=[{uid,name:data.playerInfo?.nickname||'Traveler'},...readHistory().filter(x=>x.uid!==uid)].slice(0,8);localStorage.setItem('statpaglu-history',JSON.stringify(history));renderHistory()}catch(_){}}
+renderHistory();document.querySelector('#clearHistory')?.addEventListener('click',()=>{try{localStorage.removeItem('statpaglu-history');localStorage.removeItem('statpaglu-offline-profiles')}catch(_){}renderHistory()});
+document.querySelector('#shareBuildLink')?.addEventListener('click',async()=>{const c=currentCharacters[Number(document.querySelector('#detailModal').dataset.characterIndex)];if(!c)return;const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('uid',document.querySelector('#uidText').textContent);url.searchParams.set('character',c.name);try{await navigator.clipboard.writeText(url.href);document.querySelector('#shareBuildLink').textContent='LINK COPIED'}catch(_){window.prompt('Copy build link',url.href)}});
+const linkedUid=new URL(location.href).searchParams.get('uid');if(linkedUid&&/^\d{8,10}$/.test(linkedUid)){document.querySelector('#uidInput').value=linkedUid;load(linkedUid)}
+
+function getOfflineProfile(uid){try{return (JSON.parse(localStorage.getItem('statpaglu-offline-profiles')||'[]')).find(x=>String(x.data.uid)===String(uid))}catch(_){return null}}
+function saveOfflineProfile(data){try{const old=JSON.parse(localStorage.getItem('statpaglu-offline-profiles')||'[]');localStorage.setItem('statpaglu-offline-profiles',JSON.stringify([{at:Number(data.fetchedAt)||Date.now(),data},...(Array.isArray(old)?old:[]).filter(x=>x?.data&&x.data.uid!==data.uid)].slice(0,3)))}catch(_){}}
+if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.warn));
+
+for(const id of ['elementFilter','rosterSort'])document.querySelector('#'+id)?.addEventListener('change',()=>renderRoster(document.querySelector('#filterInput').value));

@@ -195,6 +195,12 @@ function resolveAsset(filename) {
   catch (_) { return `https://enka.network/ui/${String(filename).replace(/\.png$/,'')}.png`; }
 }
 
+
+function recentCharacterFallback(id){
+  const known={10000140:['Vodyanitsa','Vodyanitsa','Water'],10000136:['Mitya','Mitya','Electric'],10000137:['Valeriy','Valeriy','Electric'],10000143:['Vesna','Vesna'],10000148:['Alyosha','Alyosha','Electric'],10000150:['Odette','Odette','Ice']};
+  const entry=known[id];if(!entry)return {};
+  const [name,icon,element]=entry;return {id,name,element,icons:{avatar:'https://enka.network/ui/UI_AvatarIcon_'+icon+'.png',gacha:'https://enka.network/ui/UI_Gacha_AvatarImg_'+icon+'.png'}};
+}
 function resolveCharacterMeta(raw) {
   const id = Number(raw?.avatarId || 0);
   if (!id) return {};
@@ -212,7 +218,7 @@ function resolveCharacterMeta(raw) {
       }
     };
   } catch (_) {
-    return {};
+    return recentCharacterFallback(id);
   }
 }
 
@@ -255,11 +261,11 @@ function resolveArtifactMeta(rawArtifact) {
 
 async function buildProfile(uid){
   await assetsReady;
-  const upstream=await fetch(`https://enka.network/api/uid/${uid}`,{headers:{'User-Agent':'Genshin-StatPaglu/9.2.0','Accept':'application/json'}});
+  const upstream=await fetch(`https://enka.network/api/uid/${uid}`,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'Genshin-StatPaglu/9.2.0','Accept':'application/json'}});
   const body=await upstream.text();let raw;try{raw=JSON.parse(body)}catch{throw new Error(`Enka returned invalid JSON (HTTP ${upstream.status})`)}
   if(!upstream.ok){const e=new Error(raw?.error||raw?.message||`Enka request failed (${upstream.status})`);e.status=upstream.status;throw e}
 
-  const chars=(raw.avatarInfoList||[]).map(a=>{
+  const chars=(Array.isArray(raw.avatarInfoList)?raw.avatarInfoList:[]).map(a=>{
     const meta=resolveCharacterMeta(a);
     const eq=Array.isArray(a?.equipList)?a.equipList:[];
     const weaponRaw=eq.find(x=>x?.flat?.itemType==='ITEM_WEAPON');

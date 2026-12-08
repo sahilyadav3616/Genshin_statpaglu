@@ -16,6 +16,7 @@
       if (!finePointer || reduceMotion) return;
       let frame = 0;
       card.addEventListener('pointermove', (event) => {
+        if(document.hidden||document.body.dataset.graphics==='performance')return;
         const rect = card.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
@@ -41,6 +42,7 @@
     const selector = '.build-card,.profile-panel,.support-panel,.compare-panel,.key-stats,.detail-stat,.artifact-detail-card,.modal-content,.ost-player,.seo-intro,.voice-line,.advisor-section';
     let frame = 0, latest = null;
     document.addEventListener('pointermove', (event) => {
+      if(document.hidden||document.body.dataset.graphics==='performance')return;
       latest = event;
       if (frame) return;
       frame = requestAnimationFrame(() => {

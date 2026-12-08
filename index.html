@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
+    <link rel="stylesheet" href="./styles.css?v=splash9" />
+  <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#101522"></head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><filter id="statpaglu-glass-distortion" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="1" seed="8" result="glassNoise"/><feDisplacementMap in="SourceGraphic" in2="glassNoise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <div class="aurora aurora-one"></div><div class="aurora aurora-two"></div><div class="frost-field" id="frostField" aria-hidden="true"></div><div class="fun-float" aria-hidden="true"><span class="spark">✦</span><span class="spark">✧</span><span class="spark">⋆</span></div>
@@ -31,8 +31,9 @@
       <nav class="topbar">
         <a class="brand" href="#top" aria-label="Genshin StatPaglu home"><i></i>GENSHIN <span>STATPAGLU</span></a>
         <div class="nav-actions">
-          <div class="nav-status" id="dataStatus"><b></b> ENKA LIVE DATA</div>
+          <div class="nav-status" id="dataStatus"><b></b> ENTER UID</div>
           <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark mode">☼ LIGHT</button>
+          <select id="graphicsPreset" class="theme-toggle" aria-label="Graphics quality"><option value="auto">Auto</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select>
           <button id="ambienceToggle" class="theme-toggle ambience-toggle" type="button" aria-pressed="true" aria-label="Toggle animated background effects">✦ FX ON</button>
         </div>
         <a class="source-link" id="sourceLink" href="#" target="_blank" rel="noreferrer">VIEW ON ENKA ↗</a>
@@ -43,14 +44,14 @@
         <h1>Genshin builds.<br /><em>Made readable.</em></h1>
         <p>Use StatPaglu as a Genshin build viewer and UID checker. Explore character stats, weapons, artifacts, talents, constellations and refinements from a public showcase.</p>
         <form class="uid-form" id="uidForm">
-          <input id="uidInput" inputmode="numeric" aria-label="Genshin UID" placeholder="Enter UID" maxlength="10" />
+          <input id="uidInput" required pattern="[0-9]{8,10}" inputmode="numeric" aria-label="Genshin UID" placeholder="Enter UID" maxlength="10" />
           <button type="submit">LOAD PROFILE <span>→</span></button>
         </form>
-        <p class="hint">Enter any public UID. Your builds are waiting ✦</p><div class="fun-note"><span class="fun-chip">UID IN → BUILD OUT</span><b>Public showcase data only</b></div>
+        <div class="recent-history"><span>RECENT PROFILES</span> <button id="clearHistory" class="ghost-button" type="button">Clear</button><div id="recentProfiles"></div></div><p class="hint">Enter any public UID. Your builds are waiting ✦</p><div class="fun-note"><span class="fun-chip">UID IN → BUILD OUT</span><b>Public showcase data only</b></div>
       <section class="ost-player" aria-label="Genshin Impact OST player">
         <div class="ost-copy"><span class="eyebrow">TEYVAT RADIO</span><strong id="ostTitle">GENSHIN OST</strong><small id="ostStatus">PRESS PLAY TO START</small></div>
         <div class="ost-controls"><button id="ostPrev" type="button" aria-label="Previous track">‹</button><button id="ostPlay" type="button" aria-label="Play or pause">▶</button><button id="ostNext" type="button" aria-label="Next track">›</button></div>
-        <div class="ost-video" aria-hidden="true"><div id="ostYoutube"></div></div>
+        <div class="ost-video" hidden><div id="ostYoutube"></div></div>
       </section>
       </section>
       <section class="seo-intro" aria-labelledby="about-statpaglu">
@@ -59,13 +60,13 @@
         
       </section>
       <section class="profile-panel" aria-live="polite">
-        <div class="profile-identity"><div class="profile-mark">K</div><div><span>TRAVELER PROFILE</span><h2 id="nickname">Loading profile…</h2></div></div>
+        <div class="profile-identity"><div class="profile-mark">K</div><div><span>TRAVELER PROFILE</span><h2 id="nickname">Enter a UID</h2></div></div>
         <div class="profile-stats"><div><span>ADVENTURE RANK</span><b id="ar">—</b></div><div><span>WORLD LEVEL</span><b id="wl">—</b></div><div><span>SPIRAL ABYSS</span><b id="abyss">—</b></div></div>
-        <div class="profile-meta"><span id="region">ASIA</span><span>UID <b id="uidText">—</b></span></div>
+        <div class="profile-meta"><span id="region">—</span><span>UID <b id="uidText">—</b></span></div>
       </section>
       <section class="collection">
         <div class="section-heading"><div><span class="eyebrow">PUBLIC SHOWCASE</span><h2>Character roster <small id="count">— builds</small></h2></div><button id="reload" class="ghost-button">↻ REFRESH</button></div>
-        <input id="filterInput" class="filter-input" type="text" placeholder="Filter showcased characters by name…" aria-label="Filter characters" />
+        <input id="filterInput" class="filter-input" type="text" placeholder="Filter showcased characters by name…" aria-label="Filter characters" /><div class="roster-tools"><select id="elementFilter" aria-label="Filter by element"><option value="all">All elements</option><option value="anemo">Anemo</option><option value="geo">Geo</option><option value="electro">Electro</option><option value="dendro">Dendro</option><option value="hydro">Hydro</option><option value="pyro">Pyro</option><option value="cryo">Cryo</option></select><select id="rosterSort" aria-label="Sort characters"><option value="default">Showcase order</option><option value="name">Name</option><option value="level">Level</option><option value="cv">Artifact CV</option><option value="atk">ATK</option></select></div>
         <p class="hint" style="margin:8px 0 22px!important">Only characters returned by your public showcase are shown. Hidden or non-showcased characters stay off the roster.</p>
         <section class="compare-panel" id="comparePanel" aria-labelledby="compareTitle">
           <div class="compare-heading"><div><span class="eyebrow">BUILD LAB</span><h3 id="compareTitle">Compare two builds</h3><p>Pick any two showcased characters to compare their displayed combat stats.</p></div><span class="compare-badge">LIVE COMPARISON</span></div>
@@ -77,7 +78,7 @@
           </div>
           <div id="compareResults" class="compare-results" aria-live="polite"><p class="compare-empty">Load a public UID to start comparing builds.</p></div>
         </section>
-        <div class="roster" id="roster"><div class="loading">CONTACTING ENKA ARCHIVE<span></span></div></div>
+        <div class="roster" id="roster"><div class="loading">Enter a public UID to view character builds</div></div>
       </section>
       <section class="support-panel">
         <span class="eyebrow">SUPPORT THE PROJECT</span>
@@ -109,22 +110,22 @@
         <div class="card-actions"><span class="card-view-detail">VIEW FULL STATS →</span><button class="card-download" type="button" aria-label="Download this character build card as PNG" title="Download build card">↓ PNG</button></div>
       </article>
     </template>
-    <div class="modal hidden" id="detailModal">
+    <div class="modal hidden" id="detailModal" role="dialog" aria-modal="true" aria-label="Character build details">
       <div class="modal-content">
         <button class="detail-close" aria-label="Close">✕</button>
         <p class="eyebrow">FULL STAT BREAKDOWN</p>
         <h2 class="detail-title">—</h2><p class="detail-sub">—</p>
-        <div class="detail-actions"><button id="downloadBuildCard" class="build-download-button" type="button">↓ DOWNLOAD PNG</button><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><span class="detail-action-note">Save directly or share from your device.</span></div>
+        <div class="detail-actions"><button id="downloadBuildCard" class="build-download-button" type="button">↓ DOWNLOAD PNG</button><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><button id="shareBuildLink" class="ghost-button" type="button">COPY BUILD LINK</button><span class="detail-action-note">Save directly or share from your device.</span></div>
         <div class="detail-section"><p class="detail-heading">WEAPON</p><div class="detail-weapon"></div></div>
         <div class="detail-section"><p class="detail-heading">STATS</p><div class="detail-grid detail-stats"></div></div>
         <div class="detail-section"><p class="detail-heading">TALENTS</p><div class="detail-grid detail-talents"></div></div>
         <div class="detail-section"><p class="detail-heading">ARTIFACT SETS</p><p class="artifact-summary">—</p></div>
-        <div class="detail-section"><p class="detail-heading">ARTIFACT BREAKDOWN</p><div class="detail-artifacts"></div></div>
+        <div class="detail-section"><p class="detail-heading">ARTIFACT BREAKDOWN</p><p id="artifactQuality" aria-live="polite"></p><div class="detail-artifacts"></div></div>
       </div>
     </div>
-    <script src="./profile-cache.js"></script>
+    
     <script src="./quote.js" defer></script>
-    <script src="./ui-enhancements.js" defer></script>
-    <script src="./app.js" defer></script>
+    <script src="./ui-enhancements.js?v=splash9" defer></script>
+    <script src="./app.js?v=splash9" defer></script>
   </body>
 </html>

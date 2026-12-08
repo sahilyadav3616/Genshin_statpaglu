@@ -450,10 +450,181 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 body.light-mode{--glass-fill:rgba(245,249,255,.30);--glass-fill-strong:rgba(245,249,255,.48);--glass-edge:rgba(72,99,151,.30);--glass-glow:rgba(91,137,225,.18);background:radial-gradient(ellipse at 12% 8%,rgba(135,117,255,.16),transparent 34%),radial-gradient(ellipse at 88% 22%,rgba(51,192,164,.13),transparent 31%),linear-gradient(145deg,#edf2fc,#f8faff 52%,#eaf0fa)}
 body.light-mode .aurora{opacity:.12}
 body.light-mode .build-card,body.light-mode .profile-panel,body.light-mode .support-panel,body.light-mode .compare-panel,body.light-mode .key-stats,body.light-mode .detail-stat,body.light-mode .artifact-detail-card,body.light-mode .modal-content,body.light-mode .ost-player,body.light-mode .seo-intro,body.light-mode .voice-line,body.light-mode .advisor-section{background:radial-gradient(190px circle at var(--glass-x,50%) var(--glass-y,0%),rgba(115,163,255,.16),transparent 72%),linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.40) 48%,rgba(206,226,255,.28)),var(--glass-fill);border-color:rgba(95,117,158,.27)}
-body.light-mode .modal-content,#detailModal .modal-content{background:rgba(245,248,255,.78);color:#151927}
+body.light-mode #detailModal .modal-content{background:rgba(245,248,255,.98);color:#151927}
 @supports (backdrop-filter:url(#statpaglu-glass-distortion)){.build-card,.profile-panel,.support-panel,.compare-panel,.artifact-detail-card,.modal-content,.ost-player,.seo-intro,.voice-line,.advisor-section{-webkit-backdrop-filter:url(#statpaglu-glass-distortion) blur(22px) saturate(165%);backdrop-filter:url(#statpaglu-glass-distortion) blur(22px) saturate(165%)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.build-card,.profile-panel,.support-panel,.compare-panel,.artifact-detail-card,.modal-content{background:rgba(17,27,46,.91)}}
 .build-card,.profile-panel,.support-panel,.compare-panel,.key-stats,.detail-stat,.artifact-detail-card{content-visibility:visible;contain:none;will-change:auto}
 body.is-scrolling .theme-toggle,body.is-scrolling .ambience-toggle,body.is-scrolling .ghost-button,body.is-scrolling .upi-button,body.is-scrolling .build-download-button,body.is-scrolling .build-card,body.is-scrolling .profile-panel,body.is-scrolling .support-panel,body.is-scrolling .compare-panel,body.is-scrolling .key-stats,body.is-scrolling .detail-stat,body.is-scrolling .artifact-detail-card,body.is-scrolling .ost-player,body.is-scrolling .modal,body.is-scrolling .modal-content{-webkit-backdrop-filter:blur(22px) saturate(165%)!important;backdrop-filter:blur(22px) saturate(165%)!important;transition:none!important}
 body.is-scrolling .build-card,body.is-scrolling .profile-panel,body.is-scrolling .support-panel,body.is-scrolling .compare-panel,body.is-scrolling .key-stats,body.is-scrolling .detail-stat,body.is-scrolling .artifact-detail-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.12)}
 @media(prefers-reduced-motion:reduce){body::before{display:none}.build-card,.profile-panel,.support-panel,.compare-panel,.artifact-detail-card{transition:none!important}}
+
+/* Lower GPU cost during scrolling and on touch devices. */
+body.is-scrolling .build-card,body.is-scrolling .profile-panel,body.is-scrolling .key-stats,body.is-scrolling .artifact-detail-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media (pointer:coarse){.build-card,.profile-panel,.key-stats,.artifact-detail-card,.compare-panel,.ost-player{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:var(--surface,#172438)}}
+
+/* Explicit graphics quality and accessible player. */
+#graphicsPreset{max-width:125px;color:var(--ink);background:var(--glass-fill,#26354a)}
+#graphicsPreset option{color:#111;background:#fff}
+body[data-graphics=balanced] .build-card,body[data-graphics=balanced] .profile-panel,body[data-graphics=balanced] .modal-content{backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+body[data-graphics=performance] *,body[data-graphics=performance] *::before,body[data-graphics=performance] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important;filter:none!important}
+body[data-graphics=performance] .frost-snowflake,body[data-graphics=performance] .aurora{display:none!important}
+body.dialog-open{overflow:hidden}
+.ost-video[hidden]{display:none!important}.ost-video:not([hidden]){position:static!important;width:100%!important;height:auto!important;opacity:1!important;pointer-events:auto!important;overflow:visible!important;flex-basis:100%}.ost-video iframe{width:min(100%,320px)!important;height:200px!important}.ost-player{flex-wrap:wrap}
+
+.recent-history{margin:12px auto;max-width:560px;font-size:12px}.recent-history #recentProfiles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.recent-history button{padding:6px 10px}#artifactQuality{font-size:13px;color:var(--ink);line-height:1.5}
+
+/* Responsive containment: never let intrinsic child widths expand the page. */
+html,body{max-width:100%;overflow-x:clip}
+.shell,.collection,.roster,.build-card,.nav-actions,.profile-panel,.section-heading,.compare-panel,.hero,.uid-form{min-width:0;box-sizing:border-box}
+.roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+.build-card{width:100%;max-width:100%;min-width:0}
+.card-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.card-bottom .talents{white-space:normal;overflow-wrap:anywhere;line-height:1.5;min-width:0}
+.card-bottom .constellations{white-space:nowrap;text-align:right}
+.equipment b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.35}
+.character-title h3{overflow-wrap:anywhere;min-width:0}
+@media(max-width:900px){.roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+.shell{width:calc(100% - 24px);max-width:100%;margin-inline:auto}
+.collection,.roster{width:100%;max-width:100%}
+.roster{grid-template-columns:minmax(0,1fr)}
+.topbar{height:auto;min-height:68px;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 0}
+.nav-actions{flex-wrap:wrap;justify-content:center;max-width:100%;gap:6px}
+.brand{max-width:100%;white-space:normal}
+.section-heading{flex-wrap:wrap;gap:8px}
+.section-heading>div{min-width:0}
+.uid-form input{flex:1 1 0;width:0;min-width:0}
+.profile-stats{flex-wrap:wrap;gap:10px}
+.equipment{grid-template-columns:minmax(0,1fr)}
+.card-actions .card-view-detail{min-width:0;white-space:normal}
+.ost-copy{min-width:0;max-width:100%}
+.ost-controls{flex-shrink:0}
+.compare-controls,.compare-grid{grid-template-columns:minmax(0,1fr)}
+.compare-controls select{width:100%;min-width:0}
+.recent-history,.voice-line,.support-panel,.seo-intro{max-width:100%;min-width:0}
+}
+
+/* Stable, readable detail surface independent of glass compositing and theme. */
+#detailModal{position:fixed;inset:0;overflow:hidden;overscroll-behavior:contain;background:rgba(3,7,15,.78);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#detailModal .modal-content{box-sizing:border-box;width:min(680px,100%);min-width:0;max-width:100%;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#202b43,#111827)!important;color:#f1f5ff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:0 18px 60px #0008}
+#detailModal .modal-content::after{display:none}
+#detailModal .detail-title,#detailModal .detail-stat b,#detailModal .breakdown-box b,#detailModal .artifact-subs b,#detailModal .artifact-head b{color:#f1f5ff}
+#detailModal .detail-sub,#detailModal .detail-action-note,#detailModal .detail-stat span,#detailModal .breakdown-box>span,#detailModal .breakdown-box small,#detailModal .artifact-head span,#detailModal .artifact-main span,#detailModal .artifact-subs span{color:#bbc6da}
+#detailModal .detail-stat,#detailModal .breakdown-box,#detailModal .artifact-detail-card{background:#253149!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;min-width:0}
+#detailModal .ghost-button{background:#202d45;color:#e2eaff;border:1px solid #697b99}
+body.light-mode #detailModal .modal-content{background:#f6f8fc!important;color:#172033!important}
+body.light-mode #detailModal .detail-title,body.light-mode #detailModal .detail-stat b,body.light-mode #detailModal .breakdown-box b,body.light-mode #detailModal .artifact-subs b,body.light-mode #detailModal .artifact-head b{color:#172033}
+body.light-mode #detailModal .detail-sub,body.light-mode #detailModal .detail-action-note,body.light-mode #detailModal .detail-stat span,body.light-mode #detailModal .breakdown-box>span,body.light-mode #detailModal .breakdown-box small,body.light-mode #detailModal .artifact-head span,body.light-mode #detailModal .artifact-main span,body.light-mode #detailModal .artifact-subs span{color:#46556e}
+body.light-mode #detailModal .detail-stat,body.light-mode #detailModal .breakdown-box,body.light-mode #detailModal .artifact-detail-card{background:#e9eef6!important}
+body.light-mode #detailModal .ghost-button{background:#e5ebf6;color:#26354e}
+#detailModal .detail-close{position:sticky;top:0;float:right;z-index:10;background:#27354e;color:#fff;border-radius:50%}
+#detailModal .detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detailModal .detail-actions button{width:100%;min-width:0;white-space:normal}
+#detailModal .detail-action-note{grid-column:1/-1}
+@media(max-width:620px){
+html{width:100%;overflow-x:hidden}body{width:100%;overflow-x:hidden}
+.shell{width:100%;max-width:100%;padding-inline:12px}
+.shell>*{min-width:0;max-width:100%}
+.roster{display:grid;grid-template-columns:minmax(0,1fr)!important;justify-items:stretch}
+.roster>.build-card{width:100%!important;max-width:none;min-width:0}
+#detailModal{padding:8px}
+#detailModal .modal-content{max-height:calc(100dvh - 24px);padding:16px;border-radius:16px}
+#detailModal .detail-actions{grid-template-columns:minmax(0,1fr)}
+#detailModal .detail-stat{overflow-wrap:anywhere}
+}
+
+/* Night-safe details: opaque surfaces, no reflective overlays, no accidental white flash. */
+body:not(.light-mode) #detailModal{background:#000c!important;color-scheme:dark}
+body:not(.light-mode) #detailModal .modal-content{background:#0b0e15!important;color:#dbe2ef!important;border-color:#293246!important;box-shadow:0 16px 48px #000b!important}
+body:not(.light-mode) #detailModal .detail-stat,body:not(.light-mode) #detailModal .breakdown-box,body:not(.light-mode) #detailModal .artifact-detail-card,body:not(.light-mode) #detailModal .artifact-subs>div{background:#131923!important;border:1px solid #293246!important;color:#dbe2ef!important;box-shadow:none!important}
+#detailModal .modal-content::before,#detailModal .modal-content::after,#detailModal .artifact-detail-card::after,#detailModal .detail-stat::before,#detailModal .detail-stat::after{display:none!important}
+body:not(.light-mode) #detailModal .detail-title,body:not(.light-mode) #detailModal .detail-stat b,body:not(.light-mode) #detailModal .breakdown-box b,body:not(.light-mode) #detailModal .artifact-head b,body:not(.light-mode) #detailModal .artifact-subs b{color:#dbe2ef!important}
+body:not(.light-mode) #detailModal .detail-close,body:not(.light-mode) #detailModal .detail-actions button{background:#17202d!important;color:#cdd8ee!important;border:1px solid #344158!important;box-shadow:none!important}
+#detailModal .detail-grid,#detailModal .breakdown-grid,#detailModal .artifact-contribution-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detailModal .detail-stat{align-items:center;line-height:1.45;min-width:0}
+#detailModal .detail-stat b{flex-shrink:0;text-align:right}
+#detailModal .breakdown-box.wide{grid-column:1/-1}
+#detailModal .artifact-summary{margin:0}
+#detailModal .detail-close{top:0;right:0}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+.aurora{width:min(620px,100%);height:min(620px,100vw);left:0;right:0}
+.aurora-one{left:0;right:auto;top:0;transform:none}
+.aurora-two{left:auto;right:0;top:35vh;transform:none}
+@media(max-width:620px),(pointer:coarse) and (max-device-width:620px){
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.shell{width:100%!important;max-width:100%!important;padding:0 12px!important;margin:0 auto!important}
+.shell>.collection,.shell>.hero,.shell>.profile-panel,.shell>.seo-intro{width:100%;max-width:100%;min-width:0}
+.collection{padding:28px 0 36px}
+#roster.roster{width:100%!important;max-width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:0!important;padding:0!important}
+#roster>.build-card{box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:16px!important;transform:none!important;min-height:0}
+#roster .key-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#roster .character-title>div{min-width:0}
+#roster .equipment{grid-template-columns:minmax(0,1fr)}
+#roster .card-bottom{grid-template-columns:minmax(0,1fr) max-content;gap:12px}
+#roster .card-actions{gap:8px}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;padding:12px 0}
+.nav-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.hero{padding:28px 0 24px}
+.hero h1{font-size:clamp(32px,11vw,48px);line-height:1.02;letter-spacing:-1.8px;overflow-wrap:anywhere}
+.voice-line{position:relative;inset:auto;width:100%;max-width:100%;min-height:0;margin:12px 0 24px;padding:18px}
+.profile-identity{min-width:0;width:100%;overflow-wrap:anywhere}
+.aurora{display:none}
+.frost-field{opacity:.24}
+#detailModal{padding:10px!important;align-items:center}
+#detailModal .modal-content{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px);padding:16px!important}
+#detailModal .detail-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detailModal #shareBuildLink{grid-column:1/-1}
+#detailModal .detail-actions button{font-size:10px;min-height:42px;padding:6px 8px}
+#detailModal .detail-stat{font-size:11px;flex-wrap:wrap;gap:4px}
+#detailModal .artifact-contribution-grid{grid-template-columns:minmax(0,1fr)}
+#detailModal .artifact-head>div{min-width:0;overflow-wrap:anywhere}
+}
+
+/* Dark liquid glass: a tinted optical surface, not a white overlay.
+   Keep the proven layout rules; change only the detail dialog material. */
+body:not(.light-mode) #detailModal{background:rgba(3,5,10,.65)!important}
+body:not(.light-mode) #detailModal .modal-content{
+ background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--character-accent,#a99aff) 12%,transparent),transparent 48%),linear-gradient(145deg,rgba(25,32,47,.84),rgba(9,13,22,.88) 62%,rgba(18,26,39,.87))!important;
+ border:1px solid color-mix(in srgb,var(--character-accent,#a99aff) 25%,#303b50)!important;
+ box-shadow:inset 0 1px 0 rgba(205,221,255,.19),inset 0 0 0 1px rgba(166,187,224,.05),0 24px 65px rgba(0,0,0,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+ backdrop-filter:blur(18px) saturate(125%)!important;
+}
+body:not(.light-mode) #detailModal .detail-stat,
+body:not(.light-mode) #detailModal .breakdown-box,
+body:not(.light-mode) #detailModal .artifact-detail-card,
+body:not(.light-mode) #detailModal .artifact-subs>div{
+ background:linear-gradient(135deg,rgba(159,183,223,.085),rgba(108,137,181,.025) 55%,rgba(4,8,15,.2)),rgba(13,20,31,.56)!important;
+ border:1px solid rgba(155,180,222,.17)!important;
+ box-shadow:inset 0 1px 0 rgba(195,214,245,.12),0 5px 16px rgba(0,0,0,.12)!important;
+}
+body:not(.light-mode) #detailModal .detail-actions button,
+body:not(.light-mode) #detailModal .detail-close{
+ background:linear-gradient(145deg,rgba(161,184,224,.12),rgba(68,90,128,.05)),rgba(17,24,36,.68)!important;
+ border:1px solid rgba(165,190,232,.24)!important;
+ box-shadow:inset 0 1px 0 rgba(208,222,248,.14),0 3px 12px rgba(0,0,0,.18)!important;
+}
+body:not(.light-mode) #detailModal .artifact-detail-card::after{
+ display:block!important;content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,rgba(179,205,246,.07),transparent 23%,transparent 80%,rgba(151,179,223,.035));opacity:1;
+}
+@supports (backdrop-filter:url(#statpaglu-glass-distortion)){
+ body:not(.light-mode)[data-graphics=ultra] #detailModal .modal-content{
+ backdrop-filter:url(#statpaglu-glass-distortion) blur(20px) saturate(125%)!important;
+ -webkit-backdrop-filter:url(#statpaglu-glass-distortion) blur(20px) saturate(125%)!important;
+ }
+}
+body:not(.light-mode)[data-graphics=balanced] #detailModal .modal-content{backdrop-filter:blur(12px) saturate(115%)!important;-webkit-backdrop-filter:blur(12px) saturate(115%)!important}
+body:not(.light-mode)[data-graphics=performance] #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(.light-mode)[data-graphics=performance] #detailModal .detail-stat,body:not(.light-mode)[data-graphics=performance] #detailModal .breakdown-box,body:not(.light-mode)[data-graphics=performance] #detailModal .artifact-detail-card{background:#182131!important;box-shadow:none!important}
+@media(prefers-reduced-transparency:reduce){body:not(.light-mode) #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* Performance improvements without changing approved glass surfaces. */
+body.tab-hidden *,body.tab-hidden *::before,body.tab-hidden *::after{animation-play-state:paused!important}
+.roster-tools{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.roster-tools select{min-width:0;flex:1;max-width:100%;padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-solid);color:var(--ink);font:12px Outfit;color-scheme:dark}body.light-mode .roster-tools select{color-scheme:light;background:#fff;color:#172033}
+/* Skip offscreen inner card rendering only in lower quality modes; preserve Ultra optical compositing. */
+@supports(content-visibility:auto){body[data-graphics=performance] .build-card{content-visibility:auto;contain-intrinsic-size:auto 480px}}
+
+/* Remove decorative circular overlays from character art. */
+.build-card .card-glow,.build-card .orbit,.build-card .portrait::before,.build-card .portrait::after{display:none!important}
+.build-card .initial{text-shadow:none!important;box-shadow:none!important}
