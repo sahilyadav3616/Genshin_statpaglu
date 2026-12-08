@@ -73,17 +73,23 @@ export default function Home() {
   const [live, setLive] = useState(true);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
+  const lookupRef = useRef<AbortController | null>(null);
   async function loadProfile(value: string) {
     const clean = value.replace(/\D/g,'');
     if (clean.length < 8) return;
+    lookupRef.current?.abort();
+    const lookup = new AbortController();
+    lookupRef.current = lookup;
     setUid(clean); setStatus('CONTACTING ENKA'); setLive(true); setProfile(null);
     try {
-      const res = await fetch(`/api/profile/${clean}`, { cache: 'no-store' });
+      const res = await fetch(`/api/profile/${clean}`, { cache: 'no-store', signal: lookup.signal });
       const data = await res.json();
+      if (lookupRef.current !== lookup) return;
       if (!res.ok) throw new Error(data.error || 'Profile unavailable');
       if (!data.characters?.length) throw new Error('No public characters found');
       setProfile(data); setStatus('ENKA LIVE DATA'); setLive(true);
     } catch (error) {
+      if (lookupRef.current !== lookup || lookup.signal.aborted) return;
       setStatus((error as Error).message.toUpperCase()); setLive(false);
     }
   }
