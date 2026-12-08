@@ -532,3 +532,50 @@ html{width:100%;overflow-x:hidden}body{width:100%;overflow-x:hidden}
 #detailModal .detail-actions{grid-template-columns:minmax(0,1fr)}
 #detailModal .detail-stat{overflow-wrap:anywhere}
 }
+
+/* Night-safe details: opaque surfaces, no reflective overlays, no accidental white flash. */
+body:not(.light-mode) #detailModal{background:#000c!important;color-scheme:dark}
+body:not(.light-mode) #detailModal .modal-content{background:#0b0e15!important;color:#dbe2ef!important;border-color:#293246!important;box-shadow:0 16px 48px #000b!important}
+body:not(.light-mode) #detailModal .detail-stat,body:not(.light-mode) #detailModal .breakdown-box,body:not(.light-mode) #detailModal .artifact-detail-card,body:not(.light-mode) #detailModal .artifact-subs>div{background:#131923!important;border:1px solid #293246!important;color:#dbe2ef!important;box-shadow:none!important}
+#detailModal .modal-content::before,#detailModal .modal-content::after,#detailModal .artifact-detail-card::after,#detailModal .detail-stat::before,#detailModal .detail-stat::after{display:none!important}
+body:not(.light-mode) #detailModal .detail-title,body:not(.light-mode) #detailModal .detail-stat b,body:not(.light-mode) #detailModal .breakdown-box b,body:not(.light-mode) #detailModal .artifact-head b,body:not(.light-mode) #detailModal .artifact-subs b{color:#dbe2ef!important}
+body:not(.light-mode) #detailModal .detail-close,body:not(.light-mode) #detailModal .detail-actions button{background:#17202d!important;color:#cdd8ee!important;border:1px solid #344158!important;box-shadow:none!important}
+#detailModal .detail-grid,#detailModal .breakdown-grid,#detailModal .artifact-contribution-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detailModal .detail-stat{align-items:center;line-height:1.45;min-width:0}
+#detailModal .detail-stat b{flex-shrink:0;text-align:right}
+#detailModal .breakdown-box.wide{grid-column:1/-1}
+#detailModal .artifact-summary{margin:0}
+#detailModal .detail-close{top:0;right:0}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+.aurora{width:min(620px,100%);height:min(620px,100vw);left:0;right:0}
+.aurora-one{left:0;right:auto;top:0;transform:none}
+.aurora-two{left:auto;right:0;top:35vh;transform:none}
+@media(max-width:620px),(pointer:coarse) and (max-device-width:620px){
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.shell{width:100%!important;max-width:100%!important;padding:0 12px!important;margin:0 auto!important}
+.shell>.collection,.shell>.hero,.shell>.profile-panel,.shell>.seo-intro{width:100%;max-width:100%;min-width:0}
+.collection{padding:28px 0 36px}
+#roster.roster{width:100%!important;max-width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:0!important;padding:0!important}
+#roster>.build-card{box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:16px!important;transform:none!important;min-height:0}
+#roster .key-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#roster .character-title>div{min-width:0}
+#roster .equipment{grid-template-columns:minmax(0,1fr)}
+#roster .card-bottom{grid-template-columns:minmax(0,1fr) max-content;gap:12px}
+#roster .card-actions{gap:8px}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;padding:12px 0}
+.nav-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.hero{padding:28px 0 24px}
+.hero h1{font-size:clamp(32px,11vw,48px);line-height:1.02;letter-spacing:-1.8px;overflow-wrap:anywhere}
+.voice-line{position:relative;inset:auto;width:100%;max-width:100%;min-height:0;margin:12px 0 24px;padding:18px}
+.profile-identity{min-width:0;width:100%;overflow-wrap:anywhere}
+.aurora{display:none}
+.frost-field{opacity:.24}
+#detailModal{padding:10px!important;align-items:center}
+#detailModal .modal-content{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px);padding:16px!important}
+#detailModal .detail-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detailModal #shareBuildLink{grid-column:1/-1}
+#detailModal .detail-actions button{font-size:10px;min-height:42px;padding:6px 8px}
+#detailModal .detail-stat{font-size:11px;flex-wrap:wrap;gap:4px}
+#detailModal .artifact-contribution-grid{grid-template-columns:minmax(0,1fr)}
+#detailModal .artifact-head>div{min-width:0;overflow-wrap:anywhere}
+}
