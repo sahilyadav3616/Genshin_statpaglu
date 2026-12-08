@@ -294,7 +294,7 @@ function renderComparison(){
   output.innerHTML='<div class="compare-legend"><span class="legend-a"><i></i>'+escapeHTML(a.name)+'</span><span class="legend-b"><i></i>'+escapeHTML(b.name)+'</span></div><div class="compare-grid">'+(rows||'<p class="compare-empty">These characters do not have comparable stats in the current data.</p>')+'</div>';
   requestAnimationFrame(()=>output.querySelectorAll('.compare-bar').forEach(bar=>bar.classList.add('is-visible')));
 }
-function render(data){currentCharacters=data.characters||[];document.querySelector('#filterInput').value='';populateCompareOptions();renderRoster('')}
+function render(data){currentCharacters=data.characters||[];document.querySelector('#filterInput').value='';const element=document.querySelector('#elementFilter');if(element)element.value='all';populateCompareOptions();renderRoster('')}
 function renderRoster(filterText){
   const roster=document.querySelector('#roster'); roster.innerHTML='';
   const tpl=document.querySelector('#cardTemplate'); const needle=filterText.trim().toLowerCase();
