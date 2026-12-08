@@ -579,3 +579,42 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #detailModal .artifact-contribution-grid{grid-template-columns:minmax(0,1fr)}
 #detailModal .artifact-head>div{min-width:0;overflow-wrap:anywhere}
 }
+
+/* Dark liquid glass: a tinted optical surface, not a white overlay.
+   Keep the proven layout rules; change only the detail dialog material. */
+body:not(.light-mode) #detailModal{background:rgba(3,5,10,.65)!important}
+body:not(.light-mode) #detailModal .modal-content{
+ background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--character-accent,#a99aff) 12%,transparent),transparent 48%),linear-gradient(145deg,rgba(25,32,47,.84),rgba(9,13,22,.88) 62%,rgba(18,26,39,.87))!important;
+ border:1px solid color-mix(in srgb,var(--character-accent,#a99aff) 25%,#303b50)!important;
+ box-shadow:inset 0 1px 0 rgba(205,221,255,.19),inset 0 0 0 1px rgba(166,187,224,.05),0 24px 65px rgba(0,0,0,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+ backdrop-filter:blur(18px) saturate(125%)!important;
+}
+body:not(.light-mode) #detailModal .detail-stat,
+body:not(.light-mode) #detailModal .breakdown-box,
+body:not(.light-mode) #detailModal .artifact-detail-card,
+body:not(.light-mode) #detailModal .artifact-subs>div{
+ background:linear-gradient(135deg,rgba(159,183,223,.085),rgba(108,137,181,.025) 55%,rgba(4,8,15,.2)),rgba(13,20,31,.56)!important;
+ border:1px solid rgba(155,180,222,.17)!important;
+ box-shadow:inset 0 1px 0 rgba(195,214,245,.12),0 5px 16px rgba(0,0,0,.12)!important;
+}
+body:not(.light-mode) #detailModal .detail-actions button,
+body:not(.light-mode) #detailModal .detail-close{
+ background:linear-gradient(145deg,rgba(161,184,224,.12),rgba(68,90,128,.05)),rgba(17,24,36,.68)!important;
+ border:1px solid rgba(165,190,232,.24)!important;
+ box-shadow:inset 0 1px 0 rgba(208,222,248,.14),0 3px 12px rgba(0,0,0,.18)!important;
+}
+body:not(.light-mode) #detailModal .artifact-detail-card::after{
+ display:block!important;content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,rgba(179,205,246,.07),transparent 23%,transparent 80%,rgba(151,179,223,.035));opacity:1;
+}
+@supports (backdrop-filter:url(#statpaglu-glass-distortion)){
+ body:not(.light-mode)[data-graphics=ultra] #detailModal .modal-content{
+ backdrop-filter:url(#statpaglu-glass-distortion) blur(20px) saturate(125%)!important;
+ -webkit-backdrop-filter:url(#statpaglu-glass-distortion) blur(20px) saturate(125%)!important;
+ }
+}
+body:not(.light-mode)[data-graphics=balanced] #detailModal .modal-content{backdrop-filter:blur(12px) saturate(115%)!important;-webkit-backdrop-filter:blur(12px) saturate(115%)!important}
+body:not(.light-mode)[data-graphics=performance] #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(.light-mode)[data-graphics=performance] #detailModal .detail-stat,body:not(.light-mode)[data-graphics=performance] #detailModal .breakdown-box,body:not(.light-mode)[data-graphics=performance] #detailModal .artifact-detail-card{background:#182131!important;box-shadow:none!important}
+@media(prefers-reduced-transparency:reduce){body:not(.light-mode) #detailModal .modal-content{background:#101622!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
