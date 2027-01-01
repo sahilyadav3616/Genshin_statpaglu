@@ -123,17 +123,27 @@ function openDetail(index){
   modal.querySelector('.detail-talents').innerHTML = c.talents.length ? c.talents.slice(0,3).map((t,i)=>`<div class="detail-stat"><span>${['Normal Attack','Elemental Skill','Elemental Burst'][i]}</span><b>Lv. ${t.level}</b></div>`).join('') : '<p class="detail-empty">No talent data available.</p>';
   modal.querySelector('.detail-artifacts').innerHTML = c.artifacts.length ? c.artifacts.map(a => `<div class="artifact-detail-card"><div class="artifact-head">${a.icon ? `<img class="artifact-img" src="${escapeHTML(a.icon)}" alt="" loading="lazy" />` : ''}<div><b>${escapeHTML(a.name)}</b><span>${escapeHTML(a.setName)} · ${escapeHTML(a.slot)} · +${a.level}</span></div></div><div class="artifact-main"><span>${escapeHTML(a.mainStat.label)}</span><b>${escapeHTML(a.mainStat.value)}</b></div><div class="artifact-cv"><span>CRIT VALUE</span><b>${artifactCV(a).toFixed(1)}</b></div><div class="artifact-subs">${a.substats?.length ? a.substats.map(sub=>`<div><span>${escapeHTML(sub.label)}</span><b>${escapeHTML(sub.value)}</b></div>`).join('') : '<span class="detail-empty">No substats supplied</span>'}</div></div>`).join('') : '<p class="detail-empty">No artifact data available.</p>';
   const quality=modal.querySelector('#artifactQuality');if(quality){const artifacts=c.artifacts||[];const cv=artifacts.reduce((sum,a)=>sum+artifactCV(a),0);quality.textContent=artifacts.length?('Total artifact substat CV: '+cv.toFixed(1)+' · '+artifacts.length+' pieces. CV measures crit only, not overall build quality.'): 'No artifact data available.';const roles={'Nahida':['Elemental Mastery','CRIT Rate','CRIT DMG'],'Kazuha':['Elemental Mastery','Energy Recharge'],'Kaedehara Kazuha':['Elemental Mastery','Energy Recharge'],'Zhongli':['HP%','Energy Recharge'],'Neuvillette':['HP%','CRIT Rate','CRIT DMG'],'Furina':['HP%','Energy Recharge','CRIT Rate','CRIT DMG'],'Bennett':['Energy Recharge','HP%'],'Kamisato Ayaka':['ATK%','CRIT DMG','Energy Recharge'],'Raiden Shogun':['Energy Recharge','CRIT Rate','CRIT DMG','ATK%']};const priorities=roles[c.name];if(priorities)quality.textContent+=' Suggested priorities (common build, not universal): '+priorities.join(', ')+'.';}
+  prepareDetailCard(index);
   detailReturnFocus=document.activeElement;
   modal.classList.remove('hidden');document.body.classList.add('dialog-open');modal.querySelector('.detail-close')?.focus();
 }
 let detailReturnFocus;
-function closeDetail(){const modal=document.querySelector('#detailModal');if(modal.classList.contains('hidden'))return;modal.classList.add('hidden');modal.dataset.characterIndex='';document.body.classList.remove('dialog-open');detailReturnFocus?.focus();}
+function closeDetail(){const modal=document.querySelector('#detailModal');if(modal.classList.contains('hidden'))return;clearDetailCard();modal.classList.add('hidden');modal.dataset.characterIndex='';document.body.classList.remove('dialog-open');detailReturnFocus?.focus();}
 function buildCardColor(element){return ({anemo:'#72d7b3',geo:'#e6b95e',electro:'#b49aff',dendro:'#a4d86c',hydro:'#65c8f2',pyro:'#ff8b72',cryo:'#a2e5f2'})[element]||'#a99aff';}
 function loadCardImage(url){
  return new Promise(resolve=>{
   if(!url){resolve(null);return;}
   const image=new Image();image.crossOrigin='anonymous';
-  image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=url;
+  // A stalled CDN request should only cost the missing artwork.
+  const timer=setTimeout(()=>finish(null),4000);
+  function finish(value){
+   clearTimeout(timer);
+   image.onload=image.onerror=null;
+   resolve(value);
+  }
+  image.onload=()=>finish(image.width && image.height ? image : null);
+  image.onerror=()=>finish(null);
+  image.src=url;
  });
 }
 function roundedRect(ctx,x,y,w,h,r){
@@ -144,15 +154,15 @@ function drawCoverImage(ctx,img,x,y,w,h){
  const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
  ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
 }
-async function createBuildCard(index){
+async function createBuildCard(index,withArtwork=true){
  const c=currentCharacters[index];if(!c)return null;
  const element=characterElement(c),accent=buildCardColor(element),artifacts=(c.artifacts||[]).slice(0,5);
  // Load artwork with CORS enabled; if a host blocks canvas access, the card remains exportable without that image.
- const [portrait,weaponImage,...artifactImages]=await Promise.all([
+ const [portrait,weaponImage,...artifactImages]=withArtwork ? await Promise.all([
   loadCardImage(c.image),loadCardImage(c.weapon?.icon),...artifacts.map(a=>loadCardImage(a.icon))
- ]);
+ ]) : [];
  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=760;
- const ctx=canvas.getContext('2d');if(!ctx)return null;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null;
  const bg=ctx.createLinearGradient(0,0,1600,760);bg.addColorStop(0,'#080d18');bg.addColorStop(.42,'#111b2a');bg.addColorStop(1,'#0a1720');ctx.fillStyle=bg;ctx.fillRect(0,0,1600,760);
  const glow=ctx.createRadialGradient(1360,95,20,1360,95,520);glow.addColorStop(0,accent+'70');glow.addColorStop(1,accent+'00');ctx.fillStyle=glow;ctx.fillRect(850,0,750,590);
  // Fine aurora ribbons and glass specular streaks add depth without obscuring stats.
@@ -230,23 +240,135 @@ async function createBuildCard(index){
  const filename='statpaglu-'+String(c.name||'build').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png';
  return {canvas,character:c,filename};
 }
-async function downloadBuildCard(index){
- const card=await createBuildCard(index);if(!card)return;
- try{card.canvas.toBlob(blob=>{if(blob)downloadBlob(blob,card.filename);else{const link=document.createElement('a');link.download=card.filename;link.href=card.canvas.toDataURL('image/png');link.click();}},'image/png');}
- catch{const link=document.createElement('a');link.download=card.filename;link.href=card.canvas.toDataURL('image/png');link.click();}
+async function buildCardPNG(index){
+ // Retry with a fresh, artwork-free canvas if an image blocks PNG encoding.
+ for(const withArtwork of [true,false]){
+  try{
+   const card=await createBuildCard(index,withArtwork);
+   if(!card)throw new Error('Canvas unavailable');
+   let blob;
+   if(withArtwork){
+    blob=await new Promise(resolve=>card.canvas.toBlob(resolve,'image/png'));
+   }else{
+    const data=card.canvas.toDataURL('image/png');
+    if(!data.startsWith('data:image/png;base64,'))throw new Error('Invalid PNG');
+    const bytes=Uint8Array.from(atob(data.split(',')[1]),ch=>ch.charCodeAt(0));
+    blob=new Blob([bytes],{type:'image/png'});
+   }
+   if(!blob?.size)throw new Error('Empty PNG');
+   return {blob,filename:card.filename};
+  }catch(error){
+   if(!withArtwork)throw error;
+  }
+ }
 }
-async function shareBuildCard(index){
- const card=await createBuildCard(index);if(!card)return;
- try{card.canvas.toBlob(async blob=>{
-   if(!blob){downloadBuildCard(index);return;}
-   const file=new File([blob],card.filename,{type:'image/png'});
-   if(navigator.share&&navigator.canShare?.({files:[file]})){
-     try{await navigator.share({files:[file],title:card.character.name+' build',text:'Build card created with Genshin StatPaglu.'});}
-     catch(err){if(err?.name!=='AbortError')downloadBlob(blob,card.filename);}
-   }else downloadBlob(blob,card.filename);
- },'image/png');}catch{downloadBuildCard(index);}
+
+const cardDownload=document.querySelector('#downloadBuildCard');
+const cardShare=document.querySelector('#shareBuildCard');
+const cardNote=document.querySelector('.detail-action-note');
+const cardPreview=document.querySelector('#buildCardPreview');
+let detailCard=null;
+
+function clearDetailCard(){
+ if(detailCard?.url){
+  // Chrome may still be reading the file if the dialog was closed immediately.
+  const url=detailCard.url;
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
+ detailCard=null;
+ cardDownload.removeAttribute('href');
+ cardPreview.hidden=true;
+ cardPreview.removeAttribute('src');
 }
-function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+
+async function prepareDetailCard(index){
+ clearDetailCard();
+ const entry={index};
+ detailCard=entry;
+ cardDownload.setAttribute('aria-disabled','true');
+ cardShare.disabled=true;
+ cardNote.textContent='Preparing PNG…';
+ try{
+  const {blob,filename}=await buildCardPNG(index);
+  if(detailCard!==entry)return;
+  entry.blob=blob;
+  entry.url=URL.createObjectURL(blob);
+  cardDownload.href=entry.url;
+  cardDownload.download=filename;
+  cardNote.textContent='PNG ready to save or share.';
+ }catch(error){
+  if(detailCard!==entry)return;
+  console.error('Build card export failed',error);
+  cardNote.textContent='Could not create the PNG. Tap either button to retry.';
+ }finally{
+  if(detailCard===entry){
+   cardDownload.removeAttribute('aria-disabled');
+   cardShare.disabled=false;
+  }
+ }
+}
+
+function showCardPreview(message){
+ cardPreview.src=detailCard.url;
+ cardPreview.hidden=false;
+ cardNote.textContent=message;
+}
+
+function downloadBuildCard(event){
+ if(!detailCard?.url){
+  event.preventDefault();
+  if(detailCard && !cardShare.disabled)prepareDetailCard(detailCard.index);
+  return;
+ }
+ showCardPreview('If the download didn’t start, press and hold or right-click the image to save it.');
+}
+
+async function shareBuildCard(){
+ const entry=detailCard;
+ if(!entry?.blob){
+  if(entry)prepareDetailCard(entry.index);
+  return;
+ }
+ // Keep the call to Web Share in the tap handler, before any asynchronous work.
+ try{
+  if(navigator.share && typeof File==='function'){
+   const file=new File([entry.blob],cardDownload.download,{type:'image/png'});
+   const data={files:[file]};
+   if(!navigator.canShare || navigator.canShare(data)){
+    await navigator.share(data);
+    return;
+   }
+  }
+ }catch(error){
+  if(error?.name==='AbortError' || detailCard!==entry)return;
+ }
+ cardDownload.click();
+ cardNote.textContent='File sharing unavailable. If the download didn’t start, save the image below.';
+}
+
+async function downloadRosterCard(index,button){
+ const label=button.textContent;
+ button.disabled=true;
+ button.textContent='…';
+ try{
+  const {blob,filename}=await buildCardPNG(index);
+  if(!button.isConnected)return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=filename;
+  document.body.appendChild(link);
+  try{link.click()}finally{
+   link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  }
+ }catch(error){
+  console.error('Build card export failed',error);
+  if(button.isConnected)openDetail(index);
+ }finally{
+  button.disabled=false;
+  button.textContent=label;
+ }
+}
 const compareMetricLabels = ['HP','ATK','DEF','Elemental Mastery','CRIT Rate','CRIT DMG','Energy Recharge'];
 function populateCompareOptions(){
   const a=document.querySelector('#compareA'), b=document.querySelector('#compareB');
@@ -329,7 +451,7 @@ function renderRoster(filterText){
     const artRow=el.querySelector('.artifact-icons-row'); if(artRow)artRow.innerHTML=artifacts.map(a=>a.icon?`<img src="${escapeHTML(a.icon)}" class="mini-art-icon" alt="" loading="lazy" decoding="async" width="25" height="25" />`:'').join('');
     el.addEventListener('click',()=>openDetail(i));
     const downloadButton=el.querySelector('.card-download');
-    downloadButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();downloadBuildCard(i);});
+    downloadButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();downloadRosterCard(i,downloadButton);});
     roster.appendChild(el);
   });
 }
@@ -352,8 +474,8 @@ document.querySelector('#compareButton')?.addEventListener('click',renderCompari
 document.querySelector('#compareA')?.addEventListener('change',renderComparison);
 document.querySelector('#compareB')?.addEventListener('change',renderComparison);
 document.querySelector('#detailModal').addEventListener('click',e=>{if(e.target.id==='detailModal'||e.target.closest('.detail-close'))closeDetail()});
-document.querySelector('#downloadBuildCard')?.addEventListener('click',()=>downloadBuildCard(Number(document.querySelector('#detailModal')?.dataset.characterIndex)));
-document.querySelector('#shareBuildCard')?.addEventListener('click',()=>shareBuildCard(Number(document.querySelector('#detailModal')?.dataset.characterIndex)));
+cardDownload?.addEventListener('click',downloadBuildCard);
+cardShare?.addEventListener('click',shareBuildCard);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 // Do not load a profile automatically; the UID field starts empty.
 /* Teyvat Radio — public YouTube embeds, no account required. */

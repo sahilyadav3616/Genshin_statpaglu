@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=desktop10" />
+    <link rel="stylesheet" href="./styles.css?v=export11" />
   <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#101522"></head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><filter id="statpaglu-glass-distortion" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="1" seed="8" result="glassNoise"/><feDisplacementMap in="SourceGraphic" in2="glassNoise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -115,7 +115,8 @@
         <button class="detail-close" aria-label="Close">✕</button>
         <p class="eyebrow">FULL STAT BREAKDOWN</p>
         <h2 class="detail-title">—</h2><p class="detail-sub">—</p>
-        <div class="detail-actions"><button id="downloadBuildCard" class="build-download-button" type="button">↓ DOWNLOAD PNG</button><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><button id="shareBuildLink" class="ghost-button" type="button">COPY BUILD LINK</button><span class="detail-action-note">Save directly or share from your device.</span></div>
+        <div class="detail-actions"><a id="downloadBuildCard" class="build-download-button" download>↓ DOWNLOAD PNG</a><button id="shareBuildCard" class="ghost-button" type="button">↗ SHARE BUILD CARD</button><button id="shareBuildLink" class="ghost-button" type="button">COPY BUILD LINK</button><span class="detail-action-note" role="status"></span>
+          <img id="buildCardPreview" alt="Build card PNG" hidden /></div>
         <div class="detail-section"><p class="detail-heading">WEAPON</p><div class="detail-weapon"></div></div>
         <div class="detail-section"><p class="detail-heading">STATS</p><div class="detail-grid detail-stats"></div></div>
         <div class="detail-section"><p class="detail-heading">TALENTS</p><div class="detail-grid detail-talents"></div></div>
@@ -126,6 +127,6 @@
     
     <script src="./quote.js" defer></script>
     <script src="./ui-enhancements.js?v=desktop10" defer></script>
-    <script src="./app.js?v=desktop10" defer></script>
+    <script src="./app.js?v=export11" defer></script>
   </body>
 </html>

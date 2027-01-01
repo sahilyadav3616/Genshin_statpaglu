@@ -519,8 +519,11 @@ body.light-mode #detailModal .detail-stat,body.light-mode #detailModal .breakdow
 body.light-mode #detailModal .ghost-button{background:#e5ebf6;color:#26354e}
 #detailModal .detail-close{position:sticky;top:0;float:right;z-index:10;background:#27354e;color:#fff;border-radius:50%}
 #detailModal .detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#detailModal .detail-actions button{width:100%;min-width:0;white-space:normal}
-#detailModal .detail-action-note{grid-column:1/-1}
+#detailModal .detail-actions :is(button, a){width:100%;min-width:0;white-space:normal}
+#detailModal .detail-action-note{grid-column:1/-1;font-size:12px;line-height:1.5}
+#detailModal .build-download-button{display:flex;align-items:center;justify-content:center;text-decoration:none}
+#detailModal .detail-actions :is(:disabled,[aria-disabled=true]){opacity:.6;cursor:wait}
+#buildCardPreview{grid-column:1/-1;width:100%;border-radius:10px}
 @media(max-width:620px){
 html{width:100%;overflow-x:hidden}body{width:100%;overflow-x:hidden}
 .shell{width:100%;max-width:100%;padding-inline:12px}
@@ -539,7 +542,7 @@ body:not(.light-mode) #detailModal .modal-content{background:#0b0e15!important;c
 body:not(.light-mode) #detailModal .detail-stat,body:not(.light-mode) #detailModal .breakdown-box,body:not(.light-mode) #detailModal .artifact-detail-card,body:not(.light-mode) #detailModal .artifact-subs>div{background:#131923!important;border:1px solid #293246!important;color:#dbe2ef!important;box-shadow:none!important}
 #detailModal .modal-content::before,#detailModal .modal-content::after,#detailModal .artifact-detail-card::after,#detailModal .detail-stat::before,#detailModal .detail-stat::after{display:none!important}
 body:not(.light-mode) #detailModal .detail-title,body:not(.light-mode) #detailModal .detail-stat b,body:not(.light-mode) #detailModal .breakdown-box b,body:not(.light-mode) #detailModal .artifact-head b,body:not(.light-mode) #detailModal .artifact-subs b{color:#dbe2ef!important}
-body:not(.light-mode) #detailModal .detail-close,body:not(.light-mode) #detailModal .detail-actions button{background:#17202d!important;color:#cdd8ee!important;border:1px solid #344158!important;box-shadow:none!important}
+body:not(.light-mode) #detailModal .detail-close,body:not(.light-mode) #detailModal .detail-actions :is(button, a){background:#17202d!important;color:#cdd8ee!important;border:1px solid #344158!important;box-shadow:none!important}
 #detailModal .detail-grid,#detailModal .breakdown-grid,#detailModal .artifact-contribution-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #detailModal .detail-stat{align-items:center;line-height:1.45;min-width:0}
 #detailModal .detail-stat b{flex-shrink:0;text-align:right}
@@ -574,7 +577,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #detailModal .modal-content{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px);padding:16px!important}
 #detailModal .detail-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #detailModal #shareBuildLink{grid-column:1/-1}
-#detailModal .detail-actions button{font-size:10px;min-height:42px;padding:6px 8px}
+#detailModal .detail-actions :is(button, a){font-size:10px;min-height:42px;padding:6px 8px}
 #detailModal .detail-stat{font-size:11px;flex-wrap:wrap;gap:4px}
 #detailModal .artifact-contribution-grid{grid-template-columns:minmax(0,1fr)}
 #detailModal .artifact-head>div{min-width:0;overflow-wrap:anywhere}
@@ -598,7 +601,7 @@ body:not(.light-mode) #detailModal .artifact-subs>div{
  border:1px solid rgba(155,180,222,.17)!important;
  box-shadow:inset 0 1px 0 rgba(195,214,245,.12),0 5px 16px rgba(0,0,0,.12)!important;
 }
-body:not(.light-mode) #detailModal .detail-actions button,
+body:not(.light-mode) #detailModal .detail-actions :is(button, a),
 body:not(.light-mode) #detailModal .detail-close{
  background:linear-gradient(145deg,rgba(161,184,224,.12),rgba(68,90,128,.05)),rgba(17,24,36,.68)!important;
  border:1px solid rgba(165,190,232,.24)!important;
